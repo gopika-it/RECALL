@@ -1,16 +1,15 @@
-import { GoogleGenAI } from '@google/genai';
 import { env } from '../../config/env.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
 function requireKey() {
-  if (!env.llmApiKey) {
-    throw new AppError(500, 'LLM_NOT_CONFIGURED', 'LLM_API_KEY is not configured');
+  if (!env.embeddingApiKey) {
+    throw new AppError(500, 'EMBEDDING_NOT_CONFIGURED', 'EMBEDDING_API_KEY is not configured');
   }
 }
 
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   requireKey();
-  if (env.llmProvider === 'openai') {
+  if (env.embeddingProvider === 'openai') {
     return embedOpenAI(texts);
   }
   return embedGemini(texts);
@@ -22,18 +21,32 @@ export async function embedQuery(text: string): Promise<number[]> {
 }
 
 async function embedGemini(texts: string[]): Promise<number[][]> {
-  const ai = new GoogleGenAI({ apiKey: env.llmApiKey });
   const vectors: number[][] = [];
   for (const text of texts) {
-    const result = await ai.models.embedContent({
-      model: env.embeddingModel,
-      contents: text.slice(0, 8000),
-    });
-    const values = result.embeddings?.[0]?.values;
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.embeddingModel)}:embedContent?key=${encodeURIComponent(env.embeddingApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: `models/${env.embeddingModel}`,
+          content: { parts: [{ text: text.slice(0, 8000) }] },
+          outputDimensionality: env.embeddingDimensions,
+        }),
+      }
+    );
+    if (!response.ok) {
+      throw new AppError(502, 'EMBEDDING_FAILED', `Gemini embeddings failed: ${response.status}`);
+    }
+    const result = await response.json() as {
+      embedding?: { values?: number[] };
+    };
+    const values = result.embedding?.values;
     if (!values?.length) {
       throw new AppError(502, 'EMBEDDING_FAILED', 'Embedding provider returned an empty vector');
     }
-    vectors.push(padOrTrim(values, env.embeddingDimensions));
+    validateEmbedding(values, text);
+    vectors.push(values);
   }
   return vectors;
 }
@@ -42,7 +55,7 @@ async function embedOpenAI(texts: string[]): Promise<number[][]> {
   const response = await fetch('https://api.openai.com/v1/embeddings', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${env.llmApiKey}`,
+      Authorization: `Bearer ${env.embeddingApiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -54,13 +67,20 @@ async function embedOpenAI(texts: string[]): Promise<number[][]> {
     throw new AppError(502, 'EMBEDDING_FAILED', `OpenAI embeddings failed: ${await response.text()}`);
   }
   const json = (await response.json()) as { data: Array<{ embedding: number[] }> };
-  return json.data.map((item) => padOrTrim(item.embedding, env.embeddingDimensions));
+  return json.data.map((item, index) => {
+    validateEmbedding(item.embedding, `embedding ${index + 1}`);
+    return item.embedding;
+  });
 }
 
-function padOrTrim(values: number[], dim: number): number[] {
-  if (values.length === dim) return values;
-  if (values.length > dim) return values.slice(0, dim);
-  return [...values, ...Array(dim - values.length).fill(0)];
+function validateEmbedding(values: number[], source: string): void {
+  if (values.length !== env.embeddingDimensions) {
+    throw new AppError(
+      502,
+      'EMBEDDING_DIMENSION_MISMATCH',
+      `${source} returned ${values.length} dimensions; expected ${env.embeddingDimensions}`
+    );
+  }
 }
 
 export function toVectorLiteral(values: number[]): string {

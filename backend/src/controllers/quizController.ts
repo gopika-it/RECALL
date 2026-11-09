@@ -1,6 +1,11 @@
 import type { Request, Response } from 'express';
 import { generateQuiz, evaluateQuiz } from '../services/quiz/quizService.js';
-import { getProgress, getRevision, recordRevisionRating } from '../services/progress/progressService.js';
+import {
+  getFocusedRevision,
+  getProgress,
+  getRevision,
+  recordRevisionRating,
+} from '../services/progress/progressService.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { ok } from '../utils/response.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -14,6 +19,7 @@ export const createQuiz = asyncHandler(async (req: Request, res: Response) => {
     numberOfQuestions: req.body.numberOfQuestions,
     difficulty: req.body.difficulty,
     type: req.body.type,
+    avoidPreviousQuestions: req.body.avoidPreviousQuestions === true,
   });
   return ok(res, data, 'Quiz generated successfully');
 });
@@ -40,9 +46,17 @@ export const revision = asyncHandler(async (req: Request, res: Response) => {
   return ok(res, data, 'Revision loaded');
 });
 
+export const focusedRevision = asyncHandler(async (req: Request, res: Response) => {
+  const data = await getFocusedRevision(req.user!.id);
+  return ok(res, data, 'Focused revision loaded');
+});
+
 export const revisionRate = asyncHandler(async (req: Request, res: Response) => {
   const conceptId = String(req.body.conceptId || '');
   if (!conceptId) throw new AppError(400, 'INVALID_INPUT', 'conceptId is required');
-  await recordRevisionRating(req.user!.id, conceptId, Boolean(req.body.remembered));
+  if (typeof req.body.remembered !== 'boolean') {
+    throw new AppError(400, 'INVALID_INPUT', 'remembered must be a boolean');
+  }
+  await recordRevisionRating(req.user!.id, conceptId, req.body.remembered);
   return ok(res, { conceptId }, 'Revision recorded');
 });

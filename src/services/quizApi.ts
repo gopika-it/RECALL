@@ -9,6 +9,7 @@ export const quizApi = {
     numberOfQuestions?: number;
     difficulty?: string;
     type?: string;
+    avoidPreviousQuestions?: boolean;
   }) =>
     apiRequest<{
       quizId: string;

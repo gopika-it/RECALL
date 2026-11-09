@@ -1,22 +1,18 @@
 import React, { useState } from 'react';
-import { Search, Filter } from 'lucide-react';
-import { useLearning } from '../context/LearningContext';
+import { Search } from 'lucide-react';
 import { TopBar } from '../components/Navigation/TopBar';
 import { KnowledgeCardsView } from './components/KnowledgeCardsView';
 
 export const KnowledgeCardsScreen: React.FC = () => {
-  const { concepts } = useLearning();
   const [search, setSearch] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<string>('All');
-
-  const topics = ['All', 'Operating Systems', 'DBMS', 'Computer Networks'];
 
   return (
     <div
       id="screen-knowledge-cards"
       className="min-h-screen pb-24 bg-[#FAF8F5] max-w-md mx-auto"
     >
-      <TopBar title="Knowledge Cards" subtitle={`${concepts.length} concepts indexed`} showBack />
+      <TopBar title="Knowledge Cards" subtitle="Concepts generated from your materials" showBack />
 
       <div className="px-5 pt-3">
         {/* Search */}
@@ -32,7 +28,7 @@ export const KnowledgeCardsScreen: React.FC = () => {
 
         {/* Topic Pills Filter */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3 scrollbar-none">
-          {topics.map((t) => (
+          {['All'].map((t) => (
             <button
               key={t}
               onClick={() => setSelectedTopic(t)}

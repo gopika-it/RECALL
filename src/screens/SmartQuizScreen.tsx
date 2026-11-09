@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   HelpCircle,
   Clock,
@@ -9,190 +9,230 @@ import {
   Brain,
   AlertTriangle,
   ChevronRight,
-  BookOpen,
 } from 'lucide-react';
 import { useLearning } from '../context/LearningContext';
 import { TopBar } from '../components/Navigation/TopBar';
+import { knowledgeApi } from '../services/knowledgeApi';
+import { materialsApi } from '../services/materialsApi';
+import { Concept, Resource } from '../types';
+
+const quizTypes = [
+  { id: 'concept', label: 'Concept Quiz', desc: 'Target a concept from your knowledge cards', icon: Target },
+  { id: 'quick', label: 'Quick Recall', desc: 'Short recall questions', icon: Zap },
+  { id: 'deep', label: 'Deep Practice', desc: 'Scenario and problem questions', icon: Brain },
+  { id: 'weak', label: 'Weak Area', desc: 'Practice concepts that need review', icon: AlertTriangle },
+  { id: 'mixed', label: 'Mixed Quiz', desc: 'Questions across your materials', icon: Sparkles },
+];
 
 export const SmartQuizScreen: React.FC = () => {
-  const { concepts, navigateTo } = useLearning();
+  const { navigateTo } = useLearning();
+  const [concepts, setConcepts] = useState<Concept[]>([]);
+  const [materials, setMaterials] = useState<Resource[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const deadlock = concepts.find((c) => c.id === 'c-deadlock') || concepts[0];
-  const sync = concepts.find((c) => c.id === 'c-sync') || concepts[6];
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    Promise.all([knowledgeApi.listConcepts(), materialsApi.list()])
+      .then(([loadedConcepts, loadedMaterials]) => {
+        if (!active) return;
+        setConcepts(loadedConcepts);
+        setMaterials(loadedMaterials);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : 'Unable to load quiz topics.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
-  const quizTypes = [
-    { id: 'concept', label: 'Concept Quiz', desc: 'Targeted on specific principles', icon: Target },
-    { id: 'quick', label: 'Quick Recall', desc: 'Rapid 60-second flash questions', icon: Zap },
-    { id: 'deep', label: 'Deep Practice', desc: 'Scenario & problem analysis', icon: Brain },
-    { id: 'weak', label: 'Weak Area', desc: 'Prioritize cards with decay risk', icon: AlertTriangle },
-    { id: 'mixed', label: 'Mixed Quiz', desc: 'Spaced review across all subjects', icon: Sparkles },
-  ];
+  const completedMaterials = useMemo(
+    () => materials.filter((material) => material.status === 'completed'),
+    [materials]
+  );
+  const leadConcept = concepts[0];
+  const leadMaterial = leadConcept
+    ? completedMaterials.find((material) => material.id === leadConcept.resourceId)
+    : completedMaterials[0];
+  const weakConcepts = concepts
+    .filter((concept) => concept.mastery !== null && concept.status !== 'strong')
+    .sort((a, b) => (a.mastery ?? 0) - (b.mastery ?? 0))
+    .slice(0, 3);
+
+  const startQuiz = (params: { conceptId?: string; resourceId?: string; quizType: string }) => {
+    navigateTo('quiz-session', params);
+  };
 
   return (
-    <div
-      id="screen-smart-quiz"
-      className="min-h-screen pb-24 bg-[#FAF8F5] max-w-md mx-auto"
-    >
-      <TopBar title="Test Your Knowledge" subtitle="Let's see what you actually remember." />
+    <div id="screen-smart-quiz" className="min-h-screen pb-24 bg-[#FAF8F5] max-w-md mx-auto">
+      <TopBar title="Test Your Knowledge" subtitle="Practice with your learning materials." />
 
       <div className="px-5 pt-3 space-y-5">
-        {/* QUICK QUIZ HERO CARD */}
-        <div
-          id="quiz-quick-card"
-          className="p-5 rounded-3xl bg-white border border-[#EAE6DF] shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <span className="py-1 px-3 rounded-full bg-[#ECE7F9] text-[#6C5CE7] text-[11px] font-semibold tracking-wide">
-              Daily Smart Quiz
-            </span>
-            <div className="flex items-center gap-1.5 text-xs text-[#717582]">
-              <Clock className="w-3.5 h-3.5 text-[#7C6EE6]" />
-              <span>5 min</span>
-            </div>
+        {isLoading ? (
+          <p className="py-10 text-center text-xs text-[#717582]">Loading your quiz topics...</p>
+        ) : error ? (
+          <div className="p-5 rounded-3xl bg-white border border-[#EAE6DF] text-center">
+            <p role="alert" className="text-xs text-red-700">{error}</p>
+            <button
+              onClick={() => setReloadKey((current) => current + 1)}
+              className="mt-3 py-2 px-4 rounded-xl bg-[#ECE7F9] text-[#6C5CE7] text-xs font-semibold"
+            >
+              Retry
+            </button>
           </div>
+        ) : (
+          <>
+            <div id="quiz-quick-card" className="p-5 rounded-3xl bg-white border border-[#EAE6DF] shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+              <div className="flex items-center justify-between mb-3">
+                <span className="py-1 px-3 rounded-full bg-[#ECE7F9] text-[#6C5CE7] text-[11px] font-semibold tracking-wide">
+                  Smart Quiz
+                </span>
+                <div className="flex items-center gap-1.5 text-xs text-[#717582]">
+                  <Clock className="w-3.5 h-3.5 text-[#7C6EE6]" />
+                  <span>Est. 5 min</span>
+                </div>
+              </div>
 
-          <h2 className="text-lg font-bold font-display text-[#1E1F24] tracking-tight">
-            OS Concurrency & Deadlock Recall
-          </h2>
-          <p className="text-xs text-[#717582] mt-1 leading-relaxed">
-            5 high-yield questions automatically tailored to your current retention level.
-          </p>
+              <h2 className="text-lg font-bold font-display text-[#1E1F24] tracking-tight">
+                {leadConcept ? leadConcept.title : leadMaterial ? leadMaterial.title : 'Quiz from your learning'}
+              </h2>
+              <p className="text-xs text-[#717582] mt-1 leading-relaxed">
+                {leadConcept
+                  ? `Generate questions about ${leadConcept.title} from ${leadConcept.resourceTitle}.`
+                  : leadMaterial
+                    ? `Generate questions from ${leadMaterial.title}.`
+                    : 'Complete processing a learning material before generating a quiz.'}
+              </p>
 
-          <div className="flex items-center gap-4 mt-4 pt-3 border-t border-[#F2EFE9] text-xs text-[#4A4E69]">
-            <span className="font-semibold text-[#1E1F24]">5 Questions</span>
-            <span>•</span>
-            <span>Adaptive difficulty</span>
-            <span>•</span>
-            <span className="text-[#6C5CE7] font-medium">+60 XP</span>
-          </div>
+              <div className="flex items-center gap-4 mt-4 pt-3 border-t border-[#F2EFE9] text-xs text-[#4A4E69]">
+                <span className="font-semibold text-[#1E1F24]">Up to 5 Questions</span>
+                <span>•</span>
+                <span>Generated from your material</span>
+              </div>
 
-          <button
-            id="quiz-start-quick-btn"
-            onClick={() => navigateTo('quiz-session', { conceptId: 'c-deadlock' })}
-            className="mt-4 w-full py-3.5 px-4 rounded-2xl bg-[#7C6EE6] hover:bg-[#6C5CE7] active:scale-[0.99] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-all"
-          >
-            <span>Start Quiz</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* SECTION: QUIZ FROM YOUR LEARNING */}
-        <div>
-          <div className="flex items-center justify-between mb-2.5 px-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8F9E]">
-              Quiz From Your Learning
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            {[
-              { title: 'Operating Systems — Deadlock', conceptId: 'c-deadlock', questions: '5 Qs', time: '5 min' },
-              { title: 'DBMS — Normalization', conceptId: 'c-dbms-norm', questions: '4 Qs', time: '4 min' },
-              { title: 'Computer Networks — TCP/IP', conceptId: 'c-tcp-handshake', questions: '5 Qs', time: '5 min' },
-            ].map((item) => (
-              <div
-                key={item.title}
-                onClick={() => navigateTo('quiz-session', { conceptId: item.conceptId })}
-                className="p-3.5 rounded-2xl bg-white border border-[#EAE6DF] hover:border-[#7C6EE6]/50 cursor-pointer flex items-center justify-between transition-colors shadow-xs group"
+              <button
+                id="quiz-start-quick-btn"
+                disabled={!leadConcept && !leadMaterial}
+                onClick={() => startQuiz({
+                  conceptId: leadConcept?.id,
+                  resourceId: leadConcept ? undefined : leadMaterial?.id,
+                  quizType: 'quick',
+                })}
+                className="mt-4 w-full py-3.5 px-4 rounded-2xl bg-[#7C6EE6] hover:bg-[#6C5CE7] disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-all"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-[#FAF8F5] text-[#7C6EE6] flex items-center justify-center group-hover:bg-[#ECE7F9] transition-colors">
-                    <HelpCircle className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-semibold text-[#1E1F24] group-hover:text-[#6C5CE7] transition-colors">
-                      {item.title}
-                    </h3>
-                    <p className="text-[10px] text-[#8A8F9E] mt-0.5">
-                      {item.questions} • {item.time}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-[#A0A4B0] group-hover:text-[#7C6EE6] transition-colors" />
+                <span>Generate Quiz</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2.5 px-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8F9E]">
+                  Quiz From Your Learning
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
+              {concepts.length ? (
+                <div className="space-y-2">
+                  {concepts.map((concept) => (
+                    <button
+                      key={concept.id}
+                      onClick={() => startQuiz({ conceptId: concept.id, quizType: 'concept' })}
+                      className="w-full p-3.5 rounded-2xl bg-white border border-[#EAE6DF] hover:border-[#7C6EE6]/50 text-left flex items-center justify-between transition-colors shadow-xs group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-[#FAF8F5] text-[#7C6EE6] flex items-center justify-center group-hover:bg-[#ECE7F9] shrink-0">
+                          <HelpCircle className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-xs font-semibold text-[#1E1F24] group-hover:text-[#6C5CE7] truncate">
+                            {concept.title}
+                          </h3>
+                          <p className="text-[10px] text-[#8A8F9E] mt-0.5 truncate">{concept.resourceTitle}</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#A0A4B0] group-hover:text-[#7C6EE6] shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="p-4 rounded-2xl bg-white border border-[#EAE6DF] text-xs text-[#717582]">
+                  No concepts are available yet. Add and process a learning material first.
+                </p>
+              )}
+            </div>
 
-        {/* SECTION: QUIZ TYPES */}
-        <div>
-          <div className="flex items-center justify-between mb-2.5 px-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8F9E]">
-              Quiz Types
-            </span>
-            <button
-              onClick={() => navigateTo('quiz-type-selection')}
-              className="text-xs text-[#7C6EE6] font-medium hover:underline"
-            >
-              Custom Setup
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {quizTypes.map((t) => {
-              const Icon = t.icon;
-              return (
-                <div
-                  key={t.id}
-                  onClick={() => navigateTo('quiz-session')}
-                  className="p-3.5 rounded-2xl bg-white border border-[#EAE6DF] hover:border-[#7C6EE6]/60 cursor-pointer transition-all shadow-xs group"
+            <div>
+              <div className="flex items-center justify-between mb-2.5 px-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8F9E]">Quiz Types</span>
+                <button
+                  onClick={() => navigateTo('quiz-type-selection')}
+                  className="text-xs text-[#7C6EE6] font-medium hover:underline"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-[#FAF8F5] group-hover:bg-[#ECE7F9] text-[#7C6EE6] flex items-center justify-center mb-2 transition-colors">
-                    <Icon className="w-3.5 h-3.5" />
-                  </div>
-                  <h4 className="text-xs font-bold text-[#1E1F24] group-hover:text-[#6C5CE7] transition-colors">
-                    {t.label}
-                  </h4>
-                  <p className="text-[10px] text-[#8A8F9E] mt-0.5 leading-snug line-clamp-1">
-                    {t.desc}
-                  </p>
+                  Custom Setup
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {quizTypes.map((type) => {
+                  const Icon = type.icon;
+                  return (
+                    <button
+                      key={type.id}
+                      onClick={() => startQuiz({ quizType: type.id })}
+                      disabled={!concepts.length && !completedMaterials.length}
+                      className="p-3.5 rounded-2xl bg-white border border-[#EAE6DF] hover:border-[#7C6EE6]/60 disabled:opacity-50 disabled:cursor-not-allowed text-left transition-all shadow-xs group"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-[#FAF8F5] group-hover:bg-[#ECE7F9] text-[#7C6EE6] flex items-center justify-center mb-2">
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <h4 className="text-xs font-bold text-[#1E1F24] group-hover:text-[#6C5CE7]">{type.label}</h4>
+                      <p className="text-[10px] text-[#8A8F9E] mt-0.5 leading-snug line-clamp-2">{type.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2.5 px-1">
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#E74C3C]" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8F9E]">Weak Topics</span>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* SECTION: WEAK TOPICS */}
-        <div>
-          <div className="flex items-center justify-between mb-2.5 px-1">
-            <div className="flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-[#E74C3C]" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8F9E]">
-                Weak Topics
-              </span>
-            </div>
-            <button
-              onClick={() => navigateTo('memory-analysis')}
-              className="text-xs text-[#7C6EE6] font-medium hover:underline"
-            >
-              Analyze
-            </button>
-          </div>
-
-          <div className="p-4 rounded-3xl bg-white border border-[#EAE6DF] shadow-xs space-y-3">
-            <div
-              onClick={() => navigateTo('quiz-session', { conceptId: 'c-deadlock' })}
-              className="flex items-center justify-between cursor-pointer hover:bg-[#FAF8F5] p-1.5 rounded-xl transition-colors"
-            >
-              <div>
-                <h4 className="text-xs font-semibold text-[#1E1F24]">Deadlock</h4>
-                <p className="text-[10px] text-[#8A8F9E]">Needs immediate review</p>
+                <button
+                  onClick={() => navigateTo('memory-analysis')}
+                  className="text-xs text-[#7C6EE6] font-medium hover:underline"
+                >
+                  Analyze
+                </button>
               </div>
-              <span className="text-xs font-bold text-[#E74C3C]">{deadlock.mastery}%</span>
-            </div>
-
-            <div
-              onClick={() => navigateTo('quiz-session', { conceptId: 'c-sync' })}
-              className="flex items-center justify-between cursor-pointer hover:bg-[#FAF8F5] p-1.5 rounded-xl transition-colors"
-            >
-              <div>
-                <h4 className="text-xs font-semibold text-[#1E1F24]">Synchronization</h4>
-                <p className="text-[10px] text-[#8A8F9E]">Moderate retention</p>
+              <div className="p-4 rounded-3xl bg-white border border-[#EAE6DF] shadow-xs space-y-3">
+                {weakConcepts.length ? weakConcepts.map((concept) => (
+                  <button
+                    key={concept.id}
+                    onClick={() => startQuiz({ conceptId: concept.id, quizType: 'weak' })}
+                    className="w-full flex items-center justify-between text-left hover:bg-[#FAF8F5] p-1.5 rounded-xl"
+                  >
+                    <span className="text-xs font-semibold text-[#1E1F24]">{concept.title}</span>
+                    <span className="text-xs font-bold text-[#E74C3C]">{concept.mastery}%</span>
+                  </button>
+                )) : (
+                  <p className="text-xs text-[#717582]">
+                    {concepts.some((concept) => concept.mastery === null)
+                      ? 'Complete a quiz or review to build your retention data.'
+                      : 'No concepts currently need extra practice.'}
+                  </p>
+                )}
               </div>
-              <span className="text-xs font-bold text-[#E67E22]">{sync.mastery}%</span>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

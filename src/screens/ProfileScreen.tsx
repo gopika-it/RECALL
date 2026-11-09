@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  User,
   Award,
   Sliders,
   Bell,
@@ -14,9 +13,34 @@ import {
 } from 'lucide-react';
 import { useLearning } from '../context/LearningContext';
 import { TopBar } from '../components/Navigation/TopBar';
+import { authApi } from '../services/authApi';
+import { UserProfile } from '../types';
 
 export const ProfileScreen: React.FC = () => {
-  const { profile, logout, navigateTo } = useLearning();
+  const { logout, navigateTo } = useLearning();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    authApi.me()
+      .then((userProfile) => {
+        if (active) setProfile(userProfile);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : 'Unable to load your profile.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [retryKey]);
 
   const menuItems = [
     {
@@ -36,7 +60,7 @@ export const ProfileScreen: React.FC = () => {
     {
       id: 'notifications',
       title: 'Notifications',
-      desc: 'Smart reminders & decay alerts',
+      desc: 'Recent activity & concepts due for review',
       icon: Bell,
       screen: 'notifications' as const,
     },
@@ -57,28 +81,39 @@ export const ProfileScreen: React.FC = () => {
       <TopBar title="Profile" subtitle="Personal learning memory overview" />
 
       <div className="px-5 pt-3 space-y-4">
+        {isLoading ? (
+          <p className="py-10 text-center text-xs text-[#717582]">Loading your profile...</p>
+        ) : error ? (
+          <div className="p-5 rounded-3xl bg-white border border-[#EAE6DF] text-center">
+            <p role="alert" className="text-xs text-red-700">{error}</p>
+            <button
+              onClick={() => setRetryKey((current) => current + 1)}
+              className="mt-3 py-2 px-4 rounded-xl bg-[#ECE7F9] text-[#6C5CE7] text-xs font-semibold"
+            >
+              Retry
+            </button>
+          </div>
+        ) : profile ? (
+          <>
         {/* USER HERO CARD */}
         <div className="p-6 rounded-3xl bg-white border border-[#EAE6DF] shadow-[0_4px_24px_rgba(0,0,0,0.02)] text-center">
-          <div className="relative w-20 h-20 mx-auto mb-3">
-            <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
-              alt={profile.name}
-              className="w-20 h-20 rounded-full object-cover border-2 border-[#5342D6]/20 shadow-xs mx-auto"
-              referrerPolicy="no-referrer"
-            />
-            <div className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-[#10B981] text-white flex items-center justify-center border-2 border-white text-[10px]">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-            </div>
+          <div className="relative w-20 h-20 mx-auto mb-3 rounded-full bg-[#ECE7F9] text-[#5342D6] border-2 border-[#5342D6]/20 shadow-xs flex items-center justify-center text-2xl font-bold">
+            {profile.name
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((part) => part[0].toUpperCase())
+              .join('')}
           </div>
 
           <h2 className="text-xl font-bold font-display text-[#1E1F24] tracking-tight">
             {profile.name}
           </h2>
           <p className="text-xs text-[#717582] mt-0.5">
-            {profile.major} • Year 3
+            {profile.email}
           </p>
           <span className="inline-block mt-2 py-0.5 px-3 rounded-full bg-[#F0EBFC] text-[10px] font-semibold text-[#5342D6]">
-            RECALL Pro Learner
+            Learning Profile
           </span>
         </div>
 
@@ -93,9 +128,9 @@ export const ProfileScreen: React.FC = () => {
               </span>
             </div>
             <span className="text-2xl font-extrabold font-display text-[#1E1F24]">
-              {profile.conceptsLearned}
+              {profile.conceptsCount}
             </span>
-            <span className="block text-[10px] text-[#717582] mt-0.5">Active memory cards</span>
+            <span className="block text-[10px] text-[#717582] mt-0.5">Saved concepts</span>
           </div>
 
           {/* Quizzes Taken */}
@@ -107,7 +142,7 @@ export const ProfileScreen: React.FC = () => {
               </span>
             </div>
             <span className="text-2xl font-extrabold font-display text-[#1E1F24]">
-              {profile.quizzesTaken}
+              {profile.quizzesCount}
             </span>
             <span className="block text-[10px] text-[#717582] mt-0.5">Completed sessions</span>
           </div>
@@ -121,9 +156,15 @@ export const ProfileScreen: React.FC = () => {
               </span>
             </div>
             <span className="text-2xl font-extrabold font-display text-[#1E1F24]">
-              {profile.retentionRate}%
+              {profile.retentionRate === null || profile.retentionRate === undefined
+                ? '—'
+                : `${profile.retentionRate}%`}
             </span>
-            <span className="block text-[10px] text-[#717582] mt-0.5">Estimated recall accuracy</span>
+            <span className="block text-[10px] text-[#717582] mt-0.5">
+              {profile.retentionRate === null || profile.retentionRate === undefined
+                ? 'Quiz or review to calculate'
+                : 'Estimated recall accuracy'}
+            </span>
           </div>
 
           {/* Day Streak */}
@@ -135,7 +176,7 @@ export const ProfileScreen: React.FC = () => {
               </span>
             </div>
             <span className="text-2xl font-extrabold font-display text-[#1E1F24]">
-              {profile.streakDays} Days
+              {profile.streakDays} {profile.streakDays === 1 ? 'Day' : 'Days'}
             </span>
             <span className="block text-[10px] text-[#717582] mt-0.5">Consistency streak</span>
           </div>
@@ -178,6 +219,8 @@ export const ProfileScreen: React.FC = () => {
           <LogOut className="w-4 h-4" />
           <span>Sign Out of RECALL</span>
         </button>
+          </>
+        ) : null}
       </div>
     </div>
   );

@@ -1,35 +1,67 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sparkles,
   MessageSquare,
   HelpCircle,
-  ArrowLeft,
   ChevronRight,
   Eye,
-  CheckCircle,
-  Share2,
-  Bookmark,
-  TrendingUp,
 } from 'lucide-react';
 import { useLearning } from '../context/LearningContext';
 import { TopBar } from '../components/Navigation/TopBar';
+import { knowledgeApi } from '../services/knowledgeApi';
+import { Concept } from '../types';
 
 export const KnowledgeCardDetailScreen: React.FC = () => {
-  const {
-    getSelectedConcept,
-    concepts,
-    navigateTo,
-    showToast,
-  } = useLearning();
-
-  const concept = getSelectedConcept();
+  const { selectedConceptId, navigateTo } = useLearning();
+  const [concept, setConcept] = useState<Concept | null>(null);
+  const [concepts, setConcepts] = useState<Concept[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [isBookmarked, setIsBookmarked] = useState(false);
 
-  // Find related concepts objects
-  const relatedConcepts = concepts.filter((c) =>
-    concept.relatedConceptIds.includes(c.id)
-  );
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    Promise.all([knowledgeApi.getConcept(selectedConceptId), knowledgeApi.listConcepts()])
+      .then(([selectedConcept, allConcepts]) => {
+        if (!active) return;
+        setConcept(selectedConcept);
+        setConcepts(allConcepts);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : 'Unable to load this concept.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedConceptId, retryKey]);
+
+  const relatedConcepts = concept
+    ? concepts.filter((item) => concept.relatedConceptIds.includes(item.id))
+    : [];
+
+  if (isLoading) {
+    return <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto px-5 pt-12 text-center text-xs text-[#717582]">Loading concept...</div>;
+  }
+
+  if (!concept || error) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto px-5 pt-12 text-center">
+        <p role="alert" className="text-xs text-red-700">{error || 'Concept not found.'}</p>
+        <button
+          onClick={() => setRetryKey((current) => current + 1)}
+          className="mt-4 py-2 px-4 rounded-xl bg-[#ECE7F9] text-[#6C5CE7] text-xs font-semibold"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -40,19 +72,6 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
         title="Concept Detail"
         subtitle={concept.topic}
         showBack
-        rightAction={
-          <button
-            onClick={() => {
-              setIsBookmarked(!isBookmarked);
-              showToast(isBookmarked ? 'Removed from bookmarks' : 'Bookmarked concept');
-            }}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#555968] hover:bg-[#EAE6DF]/60 transition-colors"
-          >
-            <Bookmark
-              className={`w-4.5 h-4.5 ${isBookmarked ? 'fill-[#7C6EE6] text-[#7C6EE6]' : ''}`}
-            />
-          </button>
-        }
       />
 
       <div className="px-5 pt-4 space-y-4">
@@ -84,22 +103,22 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
                   cy="28"
                   r="23"
                   className={
-                    concept.mastery >= 75
+                    (concept.mastery ?? 0) >= 75
                       ? 'stroke-[#2ECC71]'
-                      : concept.mastery < 40
+                      : (concept.mastery ?? 0) < 40
                       ? 'stroke-[#E74C3C]'
                       : 'stroke-[#7C6EE6]'
                   }
                   strokeWidth="4"
                   strokeDasharray={144.5}
-                  strokeDashoffset={144.5 - (144.5 * concept.mastery) / 100}
+                  strokeDashoffset={144.5 - (144.5 * (concept.mastery ?? 0)) / 100}
                   strokeLinecap="round"
                   fill="transparent"
                 />
               </svg>
               <div className="absolute text-center">
                 <span className="text-xs font-bold text-[#1E1F24] block leading-none">
-                  {concept.mastery}%
+                  {concept.mastery === null ? '—' : `${concept.mastery}%`}
                 </span>
                 <span className="text-[8px] text-[#8A8F9E] uppercase font-semibold">
                   Mastery
@@ -110,7 +129,7 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
 
           <div className="mt-4 pt-3 border-t border-[#F2EFE9] flex items-center justify-between text-[11px] text-[#8A8F9E]">
             <span>Category: {concept.category}</span>
-            <span>Last reviewed: {concept.lastReviewed}</span>
+            <span>Last reviewed: {concept.lastReviewed || 'Not reviewed yet'}</span>
           </div>
         </div>
 
@@ -130,12 +149,14 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
             Key Points
           </h2>
           <ul className="space-y-2.5">
-            {concept.keyPoints.map((point, index) => (
+            {concept.keyPoints.length ? concept.keyPoints.map((point, index) => (
               <li key={index} className="flex items-start gap-2.5 text-xs text-[#4A4E69] leading-relaxed">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#7C6EE6] shrink-0 mt-1.5" />
                 <span>{point}</span>
               </li>
-            ))}
+            )) : (
+              <li className="text-xs text-[#8A8F9E]">No key points are available for this concept.</li>
+            )}
           </ul>
         </div>
 
@@ -148,7 +169,7 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
             </h2>
           </div>
           <p className="text-xs text-[#393C4A] leading-relaxed italic">
-            "{concept.simpleExample}"
+            {concept.simpleExample || 'No example is available for this concept.'}
           </p>
         </div>
 
@@ -197,7 +218,7 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
           </div>
 
           <p className="text-xs font-semibold text-[#1E1F24] mt-1 mb-3">
-            {concept.quickRecallQuestion}
+            {concept.quickRecallQuestion || 'No recall question is available for this concept.'}
           </p>
 
           {!showAnswer ? (
@@ -214,7 +235,7 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
                 Answer:
               </span>
               <p className="text-xs text-[#2D3142] leading-relaxed">
-                {concept.quickRecallAnswer}
+                {concept.quickRecallAnswer || 'No answer is available for this concept.'}
               </p>
             </div>
           )}

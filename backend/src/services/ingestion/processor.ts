@@ -26,6 +26,21 @@ export function startProcessing(materialId: string) {
   });
 }
 
+export async function retryProcessing(materialId: string) {
+  if (jobs.has(materialId)) {
+    throw new Error('Processing is still finishing. Please retry in a moment.');
+  }
+  const updated = await query(
+    `UPDATE materials SET status = 'uploaded', error_message = NULL, updated_at = NOW()
+     WHERE id = $1 AND status = 'failed' RETURNING id`,
+    [materialId]
+  );
+  if (!updated.rowCount) {
+    throw new Error('Only failed materials can be retried.');
+  }
+  startProcessing(materialId);
+}
+
 async function setStatus(id: string, status: string) {
   await query(`UPDATE materials SET status = $2, updated_at = NOW() WHERE id = $1`, [id, status]);
 }
@@ -117,16 +132,12 @@ async function processMaterial(materialId: string) {
 
   await setStatus(materialId, 'generating_knowledge');
   const sampleText = insertedTexts.slice(0, 12).join('\n\n');
-  try {
-    await extractKnowledge({
-      userId: material.user_id,
-      materialId,
-      title: material.title,
-      sampleText,
-    });
-  } catch (err) {
-    console.error('Knowledge extraction failed; material remains searchable', err);
-  }
+  await extractKnowledge({
+    userId: material.user_id,
+    materialId,
+    title: material.title,
+    sampleText,
+  });
 
   const summarySource = pages
     .map((p) => p.text)

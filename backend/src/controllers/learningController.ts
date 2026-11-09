@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { query } from '../config/db.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { sendChat, getConversation } from '../services/rag/chatService.js';
+import { sendChat, getConversation, listConversations } from '../services/rag/chatService.js';
 import { retrieveChunks } from '../services/retrieval/retrievalService.js';
 import { extractKnowledge } from '../services/knowledge/knowledgeService.js';
 import { mapConcept } from '../utils/mappers.js';
@@ -28,6 +28,13 @@ export const chat = asyncHandler(async (req: Request, res: Response) => {
 export const conversation = asyncHandler(async (req: Request, res: Response) => {
   const data = await getConversation(req.user!.id, req.params.conversationId);
   return ok(res, data, 'Conversation loaded');
+});
+
+export const conversations = asyncHandler(async (req: Request, res: Response) => {
+  const materialId = String(req.query.materialId || '');
+  if (!materialId) throw new AppError(400, 'INVALID_INPUT', 'materialId is required');
+  const data = await listConversations(req.user!.id, materialId);
+  return ok(res, data, 'Conversations loaded');
 });
 
 export const search = asyncHandler(async (req: Request, res: Response) => {

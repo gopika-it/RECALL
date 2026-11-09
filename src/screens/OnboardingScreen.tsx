@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, ArrowRight, Layers, Network, BrainCircuit, Check } from 'lucide-react';
+import { ArrowRight, Layers, Network, BrainCircuit } from 'lucide-react';
 import { useLearning } from '../context/LearningContext';
 
 const steps = [
@@ -8,7 +8,7 @@ const steps = [
     badge: 'Step 1 of 3',
     title: 'Capture what you learn.',
     subtitle:
-      'Import PDFs, lecture slides, links, or quick voice notes. RECALL reads between the lines and extracts foundational concepts.',
+      'Upload PDFs, text files, Markdown, or images. RECALL extracts concepts from your learning material.',
     icon: Layers,
     illustration: (
       <div className="relative w-48 h-48 mx-auto flex items-center justify-center">
@@ -16,13 +16,12 @@ const steps = [
         <div className="relative bg-white rounded-3xl p-5 border border-[#EAE6DF] shadow-md w-40 flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#7C6EE6]" />
-            <span className="text-[11px] font-semibold text-[#1E1F24]">OS Unit 3.pdf</span>
+            <span className="text-[11px] font-semibold text-[#1E1F24]">Learning material</span>
           </div>
           <div className="h-1.5 bg-[#F0ECE1] rounded-full w-full" />
           <div className="h-1.5 bg-[#F0ECE1] rounded-full w-4/5" />
           <div className="mt-2 py-1 px-2 rounded-lg bg-[#ECE7F9] text-[10px] text-[#6C5CE7] font-medium flex items-center justify-between">
-            <span>Extracting 12 concepts</span>
-            <Check className="w-3 h-3" />
+            <span>Extracting concepts</span>
           </div>
         </div>
       </div>
@@ -33,14 +32,14 @@ const steps = [
     badge: 'Step 2 of 3',
     title: 'Connect your knowledge.',
     subtitle:
-      'No isolated flashcards. Concepts are automatically linked into an interactive knowledge web showing causes, conditions, and algorithms.',
+      'Concepts extracted from your materials can be connected in an interactive knowledge graph.',
     icon: Network,
     illustration: (
       <div className="relative w-48 h-48 mx-auto flex items-center justify-center">
         <div className="absolute inset-0 bg-[#E8E2F9]/50 rounded-full blur-lg" />
         <div className="relative flex flex-col items-center gap-3">
           <div className="py-1.5 px-3 rounded-2xl bg-white border border-[#7C6EE6] text-[#6C5CE7] text-xs font-semibold shadow-sm">
-            Deadlock
+            Concept
           </div>
           <div className="flex items-center gap-2">
             <div className="h-6 w-px bg-[#7C6EE6]/40 rotate-12" />
@@ -48,10 +47,10 @@ const steps = [
           </div>
           <div className="flex gap-2">
             <span className="py-1 px-2.5 rounded-xl bg-white border border-[#EAE6DF] text-[10px] font-medium text-[#4A4E69]">
-              Hold & Wait
+              Related idea
             </span>
             <span className="py-1 px-2.5 rounded-xl bg-white border border-[#EAE6DF] text-[10px] font-medium text-[#4A4E69]">
-              Circular Wait
+              Related idea
             </span>
           </div>
         </div>
@@ -70,10 +69,10 @@ const steps = [
         <div className="absolute inset-0 bg-[#ECE7F9]/70 rounded-full blur-xl" />
         <div className="relative bg-white rounded-3xl p-5 border border-[#EAE6DF] shadow-md w-44 flex flex-col items-center text-center">
           <div className="w-14 h-14 rounded-full border-4 border-[#7C6EE6] border-t-[#ECE7F9] flex items-center justify-center mb-2">
-            <span className="text-sm font-bold text-[#1E1F24]">72%</span>
+            <span className="text-sm font-bold text-[#1E1F24]">—</span>
           </div>
-          <span className="text-[11px] font-semibold text-[#1E1F24]">Retention Forecast</span>
-          <span className="text-[9px] text-[#717582] mt-0.5">3 concepts scheduled today</span>
+          <span className="text-[11px] font-semibold text-[#1E1F24]">Your Learning Progress</span>
+          <span className="text-[9px] text-[#717582] mt-0.5">Based on your activity</span>
         </div>
       </div>
     ),

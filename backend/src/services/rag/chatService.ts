@@ -142,3 +142,25 @@ export async function getConversation(userId: string, conversationId: string) {
   );
   return { ...convo.rows[0], messages: messages.rows };
 }
+
+export async function listConversations(userId: string, materialId: string) {
+  const material = await query(
+    'SELECT id FROM materials WHERE id = $1 AND user_id = $2',
+    [materialId, userId]
+  );
+  if (!material.rowCount) throw new AppError(404, 'MATERIAL_NOT_FOUND', 'Material not found');
+  const result = await query(
+    `SELECT c.id, c.material_id, c.concept_id, c.created_at, c.updated_at,
+            last_message.content AS last_message
+     FROM conversations c
+     LEFT JOIN LATERAL (
+       SELECT content FROM messages
+       WHERE conversation_id = c.id AND user_id = $1
+       ORDER BY created_at DESC LIMIT 1
+     ) last_message ON TRUE
+     WHERE c.user_id = $1 AND c.material_id = $2
+     ORDER BY c.updated_at DESC`,
+    [userId, materialId]
+  );
+  return result.rows;
+}

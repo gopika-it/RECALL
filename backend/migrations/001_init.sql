@@ -182,3 +182,14 @@ CREATE TABLE IF NOT EXISTS revision_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_revision_user ON revision_items(user_id, due_at);
+
+CREATE TABLE IF NOT EXISTS revision_attempts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  concept_id UUID NOT NULL REFERENCES concepts(id) ON DELETE CASCADE,
+  remembered BOOLEAN NOT NULL,
+  attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_revision_attempts_user_concept
+  ON revision_attempts(user_id, concept_id, attempted_at DESC);

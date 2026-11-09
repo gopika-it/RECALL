@@ -40,7 +40,6 @@ async function extractPdf(buffer: Buffer, source: string): Promise<ExtractedPage
   const loadingTask = getDocument({
     data: new Uint8Array(buffer),
     useSystemFonts: true,
-    disableWorker: true,
   });
   const pdf = await loadingTask.promise;
   const pages: ExtractedPage[] = [];

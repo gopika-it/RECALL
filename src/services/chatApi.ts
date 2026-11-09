@@ -2,6 +2,15 @@ import { apiRequest } from './api';
 import { ChatSource } from '../types';
 
 export const chatApi = {
+  list: (materialId: string) =>
+    apiRequest<Array<{
+      id: string;
+      material_id: string;
+      concept_id: string | null;
+      created_at: string;
+      updated_at: string;
+      last_message: string | null;
+    }>>(`/chat?materialId=${encodeURIComponent(materialId)}`),
   send: (body: {
     materialId: string;
     conversationId?: string | null;

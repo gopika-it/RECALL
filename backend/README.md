@@ -45,34 +45,16 @@ Manual install:
 
 ## 4. Environment
 
-Copy `.env.example` to `.env`:
+The backend loads `.env` from the repository root. Copy the root `.env.example` to `.env` and replace its database, JWT, and provider-key placeholders. Do not put credentials in the tracked example files.
 
-```env
-PORT=5000
-CLIENT_URL=http://localhost:3000
-DATABASE_URL=postgres://recall:recall@localhost:5432/recall
-JWT_SECRET=change-this-to-a-long-random-secret
-LLM_PROVIDER=gemini
-LLM_API_KEY=
-LLM_MODEL=gemini-2.0-flash
-EMBEDDING_MODEL=text-embedding-004
-EMBEDDING_DIMENSIONS=768
-ALLOW_GENERAL_FALLBACK=false
-UPLOAD_DIR=./uploads
-MAX_UPLOAD_MB=50
-```
-
-`GEMINI_API_KEY` is accepted as an alias for `LLM_API_KEY`.
-
-Never commit `.env`.
+`backend/.env.example` documents the backend settings, but `backend/src/config/env.ts` reads the repository-root `.env`.
 
 ## 5. Install and run
 
 ```bash
+cp .env.example .env
 cd backend
 npm install
-cp .env.example .env
-# put your LLM key in .env
 npm run dev
 ```
 

@@ -34,6 +34,6 @@ export async function verifyDatabase(): Promise<{ connected: boolean; pgvector: 
   );
   return {
     connected: ping.rows[0]?.ok === 1,
-    pgvector: ext.rowCount > 0,
+    pgvector: (ext.rowCount ?? 0) > 0,
   };
 }

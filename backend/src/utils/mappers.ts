@@ -1,4 +1,4 @@
-import { computeMastery, masteryStatus } from '../progress/mastery.js';
+import { computeMastery, masteryStatus } from '../services/progress/mastery.js';
 
 export function mapMaterial(row: Record<string, unknown>) {
   return {

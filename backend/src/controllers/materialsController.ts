@@ -6,7 +6,7 @@ import { v4 as uuid } from 'uuid';
 import { env } from '../config/env.js';
 import { query } from '../config/db.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { startProcessing } from '../services/ingestion/processor.js';
+import { retryProcessing, startProcessing } from '../services/ingestion/processor.js';
 import { mapMaterial } from '../utils/mappers.js';
 import { ok } from '../utils/response.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -140,6 +140,20 @@ export const getMaterialStatus = asyncHandler(async (req: Request, res: Response
     },
     'Status loaded'
   );
+});
+
+export const retryMaterial = asyncHandler(async (req: Request, res: Response) => {
+  const owned = await query(
+    'SELECT id FROM materials WHERE id = $1 AND user_id = $2',
+    [req.params.id, req.user!.id]
+  );
+  if (!owned.rowCount) throw new AppError(404, 'MATERIAL_NOT_FOUND', 'Material not found');
+  try {
+    await retryProcessing(req.params.id);
+  } catch (error) {
+    throw new AppError(409, 'PROCESSING_RETRY_UNAVAILABLE', error instanceof Error ? error.message : 'Processing retry is unavailable');
+  }
+  return ok(res, { id: req.params.id, status: 'uploaded' }, 'Material processing restarted');
 });
 
 export const deleteMaterial = asyncHandler(async (req: Request, res: Response) => {

@@ -3,8 +3,6 @@ import {
   FileUp,
   Image,
   FileEdit,
-  Link2,
-  Mic,
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
@@ -20,7 +18,7 @@ export const CaptureScreen: React.FC = () => {
       title: 'Upload PDF',
       desc: 'Lecture slides, textbook chapters, study guides',
       icon: FileUp,
-      action: () => navigateTo('upload-input'),
+      action: () => navigateTo('upload-input', { captureMode: 'file' }),
       badge: 'Recommended',
     },
     {
@@ -28,28 +26,14 @@ export const CaptureScreen: React.FC = () => {
       title: 'Upload Image',
       desc: 'Photos of whiteboards, handwritten notes, diagrams',
       icon: Image,
-      action: () => navigateTo('upload-input'),
+      action: () => navigateTo('upload-input', { captureMode: 'file' }),
     },
     {
       id: 'notes',
       title: 'Add Notes',
       desc: 'Type or paste your raw notes, outlines, or bullet points',
       icon: FileEdit,
-      action: () => navigateTo('upload-input'),
-    },
-    {
-      id: 'link',
-      title: 'Paste Link',
-      desc: 'Web articles, documentation, academic papers',
-      icon: Link2,
-      action: () => navigateTo('upload-input'),
-    },
-    {
-      id: 'voice',
-      title: 'Voice Note',
-      desc: 'Dictate summaries or record quick audio recaps',
-      icon: Mic,
-      action: () => navigateTo('upload-input'),
+      action: () => navigateTo('upload-input', { captureMode: 'notes' }),
     },
   ];
 
@@ -58,7 +42,7 @@ export const CaptureScreen: React.FC = () => {
       id="screen-capture"
       className="min-h-screen pb-24 bg-[#FAF8F5] max-w-md mx-auto"
     >
-      <TopBar title="Capture Learning" subtitle="Bring anything you learn into RECALL" />
+      <TopBar title="Capture Learning" subtitle="Bring your files and notes into RECALL" />
 
       <div className="px-5 pt-4">
         {/* Subtitle Banner */}
@@ -110,20 +94,6 @@ export const CaptureScreen: React.FC = () => {
           })}
         </div>
 
-        {/* Quick Sample Action */}
-        <div className="mt-6 p-4 rounded-2xl border border-dashed border-[#D5CFE8] bg-white/60 text-center">
-          <span className="text-[11px] font-semibold text-[#8A8F9E] uppercase tracking-wider block mb-2">
-            Try Demo Material
-          </span>
-          <button
-            id="capture-demo-material-btn"
-            onClick={() => navigateTo('processing')}
-            className="py-2.5 px-4 rounded-xl bg-[#7C6EE6] text-white text-xs font-semibold hover:bg-[#6C5CE7] transition-all inline-flex items-center gap-2 shadow-xs"
-          >
-            <span>Process "Operating Systems — Unit 3.pdf"</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </div>
     </div>
   );

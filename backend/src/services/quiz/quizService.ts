@@ -23,6 +23,7 @@ export async function generateQuiz(params: {
   numberOfQuestions?: number;
   difficulty?: string;
   type?: string;
+  avoidPreviousQuestions?: boolean;
 }) {
   const type = TYPE_MAP[params.type || 'concept'] || 'concept';
   const count = Math.min(10, Math.max(3, params.numberOfQuestions || 5));
@@ -85,8 +86,26 @@ export async function generateQuiz(params: {
   }
 
   const context = chunks.map((c, i) => `[${i + 1} p.${c.pageNumber ?? '?'}] ${c.text}`).join('\n\n');
+  const availableConcepts = materialId
+    ? await query<{ id: string; title: string }>(
+        'SELECT id, title FROM concepts WHERE user_id=$1 AND material_id=$2 ORDER BY created_at',
+        [params.userId, materialId]
+      )
+    : { rows: [] as Array<{ id: string; title: string }> };
+  const priorQuestions = params.avoidPreviousQuestions && conceptId
+    ? await query<{ question: string }>(
+        `SELECT DISTINCT q.question FROM questions q
+         JOIN quizzes quiz ON quiz.id=q.quiz_id AND quiz.user_id=$1
+         WHERE q.concept_id=$2 OR quiz.concept_id=$2`,
+        [params.userId, conceptId]
+      )
+    : { rows: [] as Array<{ question: string }> };
+  const normalizeQuestion = (question: string) =>
+    question.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const previousQuestionTexts = priorQuestions.rows.map((row) => row.question);
   const prompt = `Create ${count} multiple-choice questions from this study material.
 Quiz type: ${type}. Difficulty: ${difficulty}. Focus concept: ${conceptTitle || 'mixed topics from the material'}.
+Available extracted concept titles: ${availableConcepts.rows.map((concept) => concept.title).join(' | ') || 'No extracted concept labels'}.
 Return JSON only:
 {
   "questions": [
@@ -95,7 +114,8 @@ Return JSON only:
       "options": ["A","B","C","D"],
       "correctIndex": 0,
       "explanation": "",
-      "conceptTitle": ""
+      "conceptTitle": "",
+      "sourceIndex": 1
     }
   ]
 }
@@ -103,22 +123,55 @@ Rules:
 - Use only the provided context.
 - Exactly 4 options.
 - correctIndex is 0-3.
+- Set conceptTitle to one of the available extracted concept titles when applicable.
+- sourceIndex must identify the numbered context excerpt that supports the answer.
+- Make every question distinct and do not repeat any listed prior questions.
+${previousQuestionTexts.length ? `Previously used questions to avoid:\n${previousQuestionTexts.map((question) => `- ${question}`).join('\n')}` : ''}
 Context:
 ${context}`;
-
-  const parsed = parseJsonFromLlm<{
-    questions: Array<{
-      question: string;
-      options: string[];
-      correctIndex: number;
-      explanation: string;
-      conceptTitle?: string;
-    }>;
-  }>(await generateText(prompt));
-
-  const questions = (parsed.questions || []).slice(0, count);
-  if (questions.length < 1) {
-    throw new AppError(502, 'QUIZ_GENERATION_FAILED', 'The model did not return quiz questions');
+  type GeneratedQuestion = {
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+    conceptTitle?: string;
+    sourceIndex?: number;
+  };
+  let questions: GeneratedQuestion[] = [];
+  for (let generation = 0; generation < 2; generation += 1) {
+    const parsed = parseJsonFromLlm<{ questions: GeneratedQuestion[] }>(await generateText(
+      generation === 0
+        ? prompt
+        : `${prompt}\n\nIMPORTANT: The prior response repeated existing questions. Create new questions that test different details, not paraphrases of the listed questions.`
+    ));
+    const unique = new Set<string>();
+    questions = (parsed.questions || [])
+      .filter((question) =>
+        typeof question.question === 'string' &&
+        question.question.trim() &&
+        Array.isArray(question.options) &&
+        question.options.length === 4 &&
+        question.options.every((option) => typeof option === 'string' && option.trim()) &&
+        Number.isInteger(question.correctIndex) &&
+        question.correctIndex >= 0 &&
+        question.correctIndex < 4
+      )
+      .filter((question) => {
+        const key = normalizeQuestion(question.question);
+        if (previousQuestionTexts.some((previous) => normalizeQuestion(previous) === key) || unique.has(key)) {
+          return false;
+        }
+        unique.add(key);
+        return true;
+      })
+      .slice(0, count);
+    if (questions.length >= count || generation === 1) break;
+  }
+  if (!questions.length) {
+    throw new AppError(502, 'QUIZ_GENERATION_FAILED', 'The model did not return new, valid quiz questions');
+  }
+  if (params.avoidPreviousQuestions && questions.length < count) {
+    throw new AppError(502, 'QUIZ_GENERATION_FAILED', 'Could not generate enough new questions for targeted practice. Try again.');
   }
 
   const quiz = await query<{ id: string }>(
@@ -131,16 +184,27 @@ ${context}`;
   const saved = [];
   for (let i = 0; i < questions.length; i += 1) {
     const q = questions[i];
-    const options = (q.options || []).slice(0, 4);
-    while (options.length < 4) options.push('None of the above');
-    const correctIndex = Math.min(3, Math.max(0, Number(q.correctIndex) || 0));
+    const options = q.options;
+    const correctIndex = q.correctIndex;
+    const normalizedGeneratedTitle = q.conceptTitle?.toLocaleLowerCase().trim();
+    const mappedConcept = conceptId
+      ? availableConcepts.rows.find((concept) => concept.id === conceptId)
+      : availableConcepts.rows.find(
+          (concept) => concept.title.toLocaleLowerCase().trim() === normalizedGeneratedTitle
+        );
+    const questionConceptId = mappedConcept?.id || null;
+    const questionConceptTitle = mappedConcept?.title || '';
+    const sourceIndex = Number.isInteger(q.sourceIndex) && (q.sourceIndex as number) >= 1
+      ? (q.sourceIndex as number) - 1
+      : 0;
+    const sourceChunk = chunks[sourceIndex];
     const inserted = await query<{ id: string }>(
       `INSERT INTO questions (quiz_id, concept_id, question, options, correct_index, correct_answer, explanation, source, difficulty, position)
        VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9,$10)
        RETURNING id`,
       [
         quizId,
-        conceptId,
+        questionConceptId,
         q.question,
         JSON.stringify(options),
         correctIndex,
@@ -148,8 +212,8 @@ ${context}`;
         q.explanation || '',
         JSON.stringify({
           materialId,
-          page: chunks[0]?.pageNumber ?? null,
-          chunkId: chunks[0]?.id,
+          page: sourceChunk?.pageNumber ?? null,
+          chunkId: sourceChunk?.id,
         }),
         difficulty,
         i,
@@ -162,9 +226,9 @@ ${context}`;
       correctAnswer: options[correctIndex],
       correctIndex,
       explanation: q.explanation || '',
-      conceptId,
-      conceptTitle: q.conceptTitle || conceptTitle,
-      source: { materialId, page: chunks[0]?.pageNumber ?? null },
+      conceptId: questionConceptId,
+      conceptTitle: questionConceptTitle,
+      source: { materialId, page: sourceChunk?.pageNumber ?? null },
       difficulty,
     });
   }

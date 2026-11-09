@@ -1,16 +1,28 @@
 import { apiRequest } from './api';
-import { Concept, RevisionItem, UserProfile } from '../types';
+import { MasteryStatus, RevisionItem, UserProfile } from '../types';
+
+export interface ProgressConcept {
+  id: string;
+  title: string;
+  topic: string | null;
+  materialId: string;
+  attempts: number;
+  mastery: number | null;
+  status: MasteryStatus;
+  lastReviewed: string | null;
+}
+
+export interface ProgressSummary {
+  overallProgress: number | null;
+  conceptCount: number;
+  strong: ProgressConcept[];
+  needsPractice: ProgressConcept[];
+  forgettingSoon: ProgressConcept[];
+  insufficientData: ProgressConcept[];
+}
 
 export const progressApi = {
-  get: () =>
-    apiRequest<{
-      overallProgress: number | null;
-      conceptCount: number;
-      strong: Concept[];
-      needsPractice: Concept[];
-      forgettingSoon: Concept[];
-      insufficientData: Concept[];
-    }>('/progress'),
+  get: () => apiRequest<ProgressSummary>('/progress'),
   revision: () =>
     apiRequest<{ concepts: RevisionItem[]; count: number; estimatedMinutes: number }>('/revision'),
   rate: (conceptId: string, remembered: boolean) =>

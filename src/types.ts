@@ -66,6 +66,7 @@ export interface Resource {
   chunkCount?: number;
   status?: string;
   uploadDate: string;
+  fileType?: string;
   fileSize?: string;
   summary: string;
   conceptIds: string[];
@@ -125,10 +126,13 @@ export interface ChatMessage {
 }
 
 export interface UserPreferences {
-  dailyRevisionTime: string;
-  quizDifficulty: 'Easy' | 'Adaptive' | 'Challenging';
-  preferredExplanationStyle: 'Intuitive & Analogy' | 'Concise & Academic' | 'Visual & Step-by-Step';
-  reminderFrequency: 'Daily at 7:00 PM' | 'Twice daily' | 'Weekdays only' | 'Gentle notifications';
+  dailyStudyTarget: '10 min' | '15 min' | '30 min';
+  spacedRepetitionAlgorithm:
+    | 'SuperMemo SM-2 (Optimized)'
+    | 'Ebbinghaus Exponential Decay'
+    | 'Leitner Box System';
+  memoryDecayAlerts: boolean;
+  instantQuizExplanations: boolean;
 }
 
 export interface UserProfile {

@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { Search, Grid, Network, FolderGit2, Sparkles, Filter } from 'lucide-react';
-import { useLearning } from '../context/LearningContext';
 import { TopBar } from '../components/Navigation/TopBar';
 import { KnowledgeCardsView } from './components/KnowledgeCardsView';
 import { KnowledgeGraphView } from './components/KnowledgeGraphView';
 import { ResourcesView } from './components/ResourcesView';
 
 export const KnowledgeHubScreen: React.FC = () => {
-  const { concepts } = useLearning();
   const [activeTab, setActiveTab] = useState<'cards' | 'graph' | 'resources'>('cards');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -16,7 +14,7 @@ export const KnowledgeHubScreen: React.FC = () => {
       id="screen-knowledge-hub"
       className="min-h-screen pb-24 bg-[#FAF8F5] max-w-md mx-auto"
     >
-      <TopBar title="Your Knowledge" subtitle={`${concepts.length} connected concepts`} />
+      <TopBar title="Your Knowledge" subtitle="Materials, concepts & connections" />
 
       <div className="px-5 pt-3">
         {/* Search Bar */}

@@ -8,7 +8,7 @@ export const KnowledgeGraphScreen: React.FC = () => {
       id="screen-knowledge-graph"
       className="min-h-screen pb-24 bg-[#FAF8F5] max-w-md mx-auto"
     >
-      <TopBar title="Knowledge Graph" subtitle="OS Concurrency & Deadlocks" showBack />
+      <TopBar title="Knowledge Graph" subtitle="Relationships from your learning materials" showBack />
       <div className="px-5 pt-3">
         <KnowledgeGraphView />
       </div>

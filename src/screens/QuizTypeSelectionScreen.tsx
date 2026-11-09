@@ -112,7 +112,11 @@ export const QuizTypeSelectionScreen: React.FC = () => {
 
         {/* Start Button */}
         <button
-          onClick={() => navigateTo('quiz-session')}
+          onClick={() => navigateTo('quiz-session', {
+            quizType: selectedType,
+            questionCount,
+            difficulty: difficulty === 'Standard' ? 'medium' : difficulty.toLowerCase(),
+          })}
           className="w-full py-4 px-6 rounded-2xl bg-[#7C6EE6] hover:bg-[#6C5CE7] text-white font-medium text-sm shadow-[0_4px_20px_rgba(124,110,230,0.25)] flex items-center justify-center gap-2 transition-all"
         >
           <span>Begin {questionCount}-Question Session</span>

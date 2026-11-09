@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, MessageSquare, HelpCircle, ArrowRight, BookOpen } from 'lucide-react';
 import { useLearning } from '../../context/LearningContext';
 import { Concept } from '../../types';
+import { knowledgeApi } from '../../services/knowledgeApi';
 
 interface KnowledgeCardsViewProps {
   searchQuery?: string;
@@ -12,7 +13,32 @@ export const KnowledgeCardsView: React.FC<KnowledgeCardsViewProps> = ({
   searchQuery = '',
   filterTopic,
 }) => {
-  const { concepts, navigateTo } = useLearning();
+  const { navigateTo } = useLearning();
+  const [concepts, setConcepts] = useState<Concept[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    knowledgeApi.listConcepts()
+      .then((items) => {
+        if (active) setConcepts(items);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : 'Unable to load knowledge cards.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const conceptById = useMemo(() => new Map(concepts.map((concept) => [concept.id, concept])), [concepts]);
 
   const filtered = concepts.filter((c) => {
     const matchesSearch =
@@ -23,12 +49,32 @@ export const KnowledgeCardsView: React.FC<KnowledgeCardsViewProps> = ({
     return matchesSearch && matchesTopic;
   });
 
+  if (isLoading) {
+    return <p className="py-10 text-center text-xs text-[#717582]">Loading your knowledge cards...</p>;
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 bg-white rounded-3xl border border-[#EAE6DF] text-center">
+        <p role="alert" className="text-xs text-red-700">{error}</p>
+        <button
+          onClick={() => setReloadKey((current) => current + 1)}
+          className="mt-3 py-2 px-4 rounded-xl bg-[#ECE7F9] text-[#6C5CE7] text-xs font-semibold"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {filtered.length === 0 ? (
         <div className="p-8 bg-white rounded-3xl border border-[#EAE6DF] text-center">
           <BookOpen className="w-8 h-8 text-[#A0A4B0] mx-auto mb-2" />
-          <p className="text-xs text-[#717582]">No matching concepts found.</p>
+          <p className="text-xs text-[#717582]">
+            {concepts.length ? 'No matching concepts found.' : 'Your knowledge cards will appear after a material is processed.'}
+          </p>
         </div>
       ) : (
         filtered.map((concept) => (
@@ -65,21 +111,21 @@ export const KnowledgeCardsView: React.FC<KnowledgeCardsViewProps> = ({
                     cy="22"
                     r="18"
                     className={
-                      concept.mastery >= 75
+                      (concept.mastery ?? 0) >= 75
                         ? 'stroke-[#2ECC71]'
-                        : concept.mastery < 40
+                      : (concept.mastery ?? 0) < 40
                         ? 'stroke-[#E74C3C]'
                         : 'stroke-[#7C6EE6]'
                     }
                     strokeWidth="3"
                     strokeDasharray={113.1}
-                    strokeDashoffset={113.1 - (113.1 * concept.mastery) / 100}
+                    strokeDashoffset={113.1 - (113.1 * (concept.mastery ?? 0)) / 100}
                     strokeLinecap="round"
                     fill="transparent"
                   />
                 </svg>
                 <span className="absolute text-[10px] font-bold text-[#1E1F24]">
-                  {concept.mastery}%
+                  {concept.mastery === null ? '—' : `${concept.mastery}%`}
                 </span>
               </div>
             </div>
@@ -89,23 +135,24 @@ export const KnowledgeCardsView: React.FC<KnowledgeCardsViewProps> = ({
               {concept.summary}
             </p>
 
-            {/* Key Concepts Tags (if Deadlock or has related concepts) */}
-            {concept.id === 'c-deadlock' && (
+            {/* Related concepts from the knowledge graph */}
+            {concept.relatedConceptIds.length > 0 && (
               <div className="mt-3 pt-3 border-t border-[#F2EFE9]">
                 <span className="text-[10px] font-bold text-[#8A8F9E] uppercase tracking-wider block mb-1.5">
                   Key Concepts:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {['Mutual Exclusion', 'Hold and Wait', 'No Preemption', 'Circular Wait'].map(
-                    (tag) => (
+                  {concept.relatedConceptIds
+                    .map((id) => conceptById.get(id))
+                    .filter((related): related is Concept => Boolean(related))
+                    .map((related) => (
                       <span
-                        key={tag}
+                        key={related.id}
                         className="py-0.5 px-2.5 rounded-full bg-[#FAF8F5] border border-[#EAE6DF] text-[10px] font-medium text-[#4A4E69]"
                       >
-                        {tag}
+                        {related.title}
                       </span>
-                    )
-                  )}
+                    ))}
                 </div>
               </div>
             )}

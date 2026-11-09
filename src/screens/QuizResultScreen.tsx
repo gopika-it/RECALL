@@ -1,9 +1,7 @@
 import React from 'react';
 import {
-  Sparkles,
   TrendingUp,
   RotateCcw,
-  BookOpen,
   ArrowRight,
   CheckCircle2,
   AlertCircle,
@@ -11,20 +9,25 @@ import {
 import { useLearning } from '../context/LearningContext';
 
 export const QuizResultScreen: React.FC = () => {
-  const { profile, lastQuizResult, navigateTo } = useLearning();
+  const { lastQuizResult, navigateTo } = useLearning();
 
-  // Fallback if accessed directly
-  const score = lastQuizResult ? lastQuizResult.score : 4;
-  const total = lastQuizResult ? lastQuizResult.total : 5;
-  const percentage = lastQuizResult ? lastQuizResult.percentage : 80;
-  const masteryBefore = lastQuizResult ? lastQuizResult.masteryBefore : 38;
-  const masteryAfter = lastQuizResult ? lastQuizResult.masteryAfter : 52;
-  const whatYouKnow = lastQuizResult
-    ? lastQuizResult.whatYouKnow
-    : ['Deadlock basics', 'Mutual Exclusion'];
-  const needsReview = lastQuizResult
-    ? lastQuizResult.needsReview
-    : ['Circular Wait'];
+  if (!lastQuizResult) {
+    return (
+      <div className="min-h-screen pb-16 bg-[#FAF8F5] max-w-md mx-auto px-5 pt-8 flex flex-col items-center justify-center text-center">
+        <p className="text-sm font-semibold text-[#1E1F24]">No quiz result to display</p>
+        <p className="text-xs text-[#717582] mt-2">Complete a quiz to see your results here.</p>
+        <button
+          onClick={() => navigateTo('smart-quiz')}
+          className="mt-5 py-3 px-5 rounded-2xl bg-[#7C6EE6] text-white text-xs font-semibold"
+        >
+          Choose a Quiz
+        </button>
+      </div>
+    );
+  }
+
+  const { score, total, percentage, masteryBefore, masteryAfter, conceptTitle, whatYouKnow, needsReview } =
+    lastQuizResult;
 
   return (
     <div
@@ -38,10 +41,10 @@ export const QuizResultScreen: React.FC = () => {
             Quiz Completed
           </span>
           <h1 className="text-2xl font-bold font-display text-[#1E1F24] tracking-tight mt-2.5">
-            Great work, {profile.name.split(' ')[0]}
+            Quiz complete
           </h1>
           <p className="text-xs text-[#717582] mt-0.5">
-            Your memory retention model has been recalibrated.
+            Your answers and learning progress have been saved.
           </p>
         </div>
 
@@ -56,11 +59,11 @@ export const QuizResultScreen: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-[#8A8F9E] mt-2">
-            +60 XP earned • 18 total quizzes completed
+            +{score * 20} XP earned
           </p>
         </div>
 
-        {/* MEMORY UPDATE CARD (Deadlock 38% -> 52%) */}
+        {masteryBefore !== null && masteryAfter !== null && (
         <div className="p-5 rounded-3xl bg-white border border-[#EAE6DF] shadow-xs mb-4">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5">
@@ -70,12 +73,12 @@ export const QuizResultScreen: React.FC = () => {
               </span>
             </div>
             <span className="text-[10px] font-semibold text-[#2ECC71] bg-[#EDFBF2] px-2 py-0.5 rounded-full">
-              +14% Growth
+              {masteryAfter - masteryBefore >= 0 ? '+' : ''}{masteryAfter - masteryBefore}% Change
             </span>
           </div>
 
           <div className="flex items-center justify-between mt-1">
-            <span className="text-sm font-bold text-[#1E1F24]">Deadlock</span>
+            <span className="text-sm font-bold text-[#1E1F24]">{conceptTitle}</span>
             <div className="flex items-center gap-2 font-display font-bold">
               <span className="text-xs text-[#8A8F9E] line-through">{masteryBefore}%</span>
               <span className="text-xs text-[#A0A4B0]">→</span>
@@ -91,6 +94,7 @@ export const QuizResultScreen: React.FC = () => {
             />
           </div>
         </div>
+        )}
 
         {/* WHAT YOU KNOW & NEEDS REVIEW */}
         <div className="grid grid-cols-2 gap-3 mb-6">
@@ -103,7 +107,7 @@ export const QuizResultScreen: React.FC = () => {
               </span>
             </div>
             <ul className="space-y-1.5">
-              {whatYouKnow.map((item) => (
+              {(whatYouKnow.length ? whatYouKnow : ['No correct answers this time.']).map((item) => (
                 <li key={item} className="text-xs text-[#4A4E69] flex items-center gap-1.5">
                   <span className="w-1 h-1 rounded-full bg-[#2ECC71]" />
                   <span>{item}</span>
@@ -121,7 +125,7 @@ export const QuizResultScreen: React.FC = () => {
               </span>
             </div>
             <ul className="space-y-1.5">
-              {needsReview.map((item) => (
+              {(needsReview.length ? needsReview : ['Nothing flagged for review.']).map((item) => (
                 <li key={item} className="text-xs text-[#4A4E69] flex items-center gap-1.5">
                   <span className="w-1 h-1 rounded-full bg-[#E67E22]" />
                   <span>{item}</span>
@@ -147,7 +151,7 @@ export const QuizResultScreen: React.FC = () => {
         {/* Try Another Quiz */}
         <button
           id="result-try-another-btn"
-          onClick={() => navigateTo('quiz-session')}
+          onClick={() => navigateTo('smart-quiz')}
           className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-[#FAF8F5] text-[#1E1F24] border border-[#EAE6DF] text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-xs"
         >
           <RotateCcw className="w-3.5 h-3.5 text-[#7C6EE6]" />

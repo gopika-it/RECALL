@@ -1,16 +1,30 @@
 import React, { useState } from 'react';
 import { Sparkles, ArrowRight, Mail, Lock, User } from 'lucide-react';
 import { useLearning } from '../context/LearningContext';
+import { authApi } from '../services/authApi';
+import { setToken } from '../services/api';
 
 export const SignupScreen: React.FC = () => {
   const { navigateTo } = useLearning();
-  const [name, setName] = useState('Gopika S');
-  const [email, setEmail] = useState('gopika.s@university.edu');
-  const [password, setPassword] = useState('••••••••••••');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigateTo('onboarding');
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await authApi.register({ name, email, password });
+      setToken(result.token);
+      navigateTo('onboarding');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create your account. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -58,7 +72,7 @@ export const SignupScreen: React.FC = () => {
                 onChange={(e) => setName(e.target.value)}
                 required
                 className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl border border-[#EAE6DF] text-sm text-[#1E1F24] placeholder-[#A0A4B0] focus:outline-none focus:ring-2 focus:ring-[#7C6EE6]/30 focus:border-[#7C6EE6] transition-all shadow-sm"
-                placeholder="Gopika S"
+                placeholder="Your name"
               />
             </div>
           </div>
@@ -78,7 +92,7 @@ export const SignupScreen: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl border border-[#EAE6DF] text-sm text-[#1E1F24] placeholder-[#A0A4B0] focus:outline-none focus:ring-2 focus:ring-[#7C6EE6]/30 focus:border-[#7C6EE6] transition-all shadow-sm"
-                placeholder="gopika@example.com"
+                placeholder="you@example.com"
               />
             </div>
           </div>
@@ -98,17 +112,24 @@ export const SignupScreen: React.FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl border border-[#EAE6DF] text-sm text-[#1E1F24] placeholder-[#A0A4B0] focus:outline-none focus:ring-2 focus:ring-[#7C6EE6]/30 focus:border-[#7C6EE6] transition-all shadow-sm"
-                placeholder="Create a strong password"
+                placeholder="At least 6 characters"
               />
             </div>
           </div>
 
+          {error && (
+            <p role="alert" className="text-xs text-[#DC2626] px-1">
+              {error}
+            </p>
+          )}
+
           <button
             id="signup-submit-btn"
             type="submit"
+            disabled={submitting}
             className="w-full mt-3 py-3.5 px-6 rounded-2xl bg-[#7C6EE6] hover:bg-[#6C5CE7] active:scale-[0.99] text-white font-medium text-sm shadow-[0_4px_16px_rgba(124,110,230,0.25)] flex items-center justify-center gap-2 transition-all"
           >
-            <span>Create Account</span>
+            <span>{submitting ? 'Creating account…' : 'Create Account'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

@@ -15,8 +15,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   showBack = false,
   rightAction,
 }) => {
-  const { goBack, notifications, navigateTo, currentScreen } = useLearning();
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const { goBack, navigateTo, currentScreen } = useLearning();
 
   const isMainTab = ['home', 'knowledge-hub', 'capture', 'smart-quiz', 'profile'].includes(
     currentScreen
@@ -71,12 +70,9 @@ export const TopBar: React.FC<TopBarProps> = ({
               id="top-bar-notifications-btn"
               onClick={() => navigateTo('notifications')}
               className="relative w-8 h-8 rounded-full bg-white/80 border border-[#EAE6DF] shadow-2xs flex items-center justify-center text-[#4A4E69] hover:bg-white transition-all"
-              aria-label="Notifications"
+              aria-label="Learning activity"
             >
               <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-[#EF4444] rounded-full border-2 border-white" />
-              )}
             </button>
           )}
         </div>
