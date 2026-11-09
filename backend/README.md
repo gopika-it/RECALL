@@ -1,229 +1,499 @@
-# RECALL Backend
+# RECALL – Backend
 
-Node.js + Express RAG backend for the existing RECALL React app.
+**Everything You Learn, Connected.**
+
+RECALL is an AI-powered learning platform designed to help students capture, understand, connect, test, and remember what they learn.
+
+This repository contains the backend implementation of RECALL. It provides authentication, material management, AI-powered content processing, knowledge extraction, quiz generation, progress tracking, and personalized revision.
+
+---
+
+## 1. Overview
+
+The RECALL backend is responsible for:
+
+- User registration, login, and authentication.
+- Secure management of learning materials.
+- Uploading and processing PDFs, notes, and supported files.
+- Extracting text and identifying important concepts.
+- Generating embeddings for semantic search.
+- Building knowledge cards and concept relationships.
+- Providing AI-powered, material-grounded answers.
+- Generating quizzes from uploaded learning materials.
+- Tracking quiz performance and learning progress.
+- Identifying weak topics for focused revision.
+
+---
+
+## 2. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Node.js | Backend runtime |
+| Express.js | REST API framework |
+| TypeScript | Type-safe backend development |
+| PostgreSQL | Relational database |
+| pgvector | Vector storage and similarity search |
+| Groq / Gemini | AI model integration |
+| JWT | User authentication |
+| bcrypt | Password hashing |
+| Multer | File upload handling |
+| PDF.js | PDF text extraction |
+| dotenv | Environment variable management |
+
+---
+
+## 3. Backend Architecture
+
+The backend follows a modular architecture that separates routes, controllers, services, configuration, and database operations.
 
 ```text
-Existing RECALL UI  →  REST API  →  Express
-                                    →  PostgreSQL + pgvector
-                                    →  Extract → Chunk → Embed → Retrieve → LLM
+backend/
+│
+├── migrations/
+│   └── 001_init.sql
+│
+├── src/
+│   │
+│   ├── config/
+│   │   ├── db.ts
+│   │   ├── env.ts
+│   │   └── migrate.ts
+│   │
+│   ├── controllers/
+│   │   ├── authController.ts
+│   │   ├── dashboardController.ts
+│   │   ├── learningController.ts
+│   │   ├── materialsController.ts
+│   │   └── quizController.ts
+│   │
+│   ├── middleware/
+│   │   ├── auth.ts
+│   │   └── errorHandler.ts
+│   │
+│   ├── routes/
+│   │   └── index.ts
+│   │
+│   ├── services/
+│   │   ├── embeddingService.ts
+│   │   ├── extractor.ts
+│   │   ├── processor.ts
+│   │   ├── knowledgeService.ts
+│   │   ├── llmService.ts
+│   │   ├── progressService.ts
+│   │   ├── quizService.ts
+│   │   └── chatService.ts
+│   │
+│   ├── utils/
+│   │   └── mappers.ts
+│   │
+│   ├── uploads/
+│   │
+│   ├── app.ts
+│   └── server.ts
+│
+├── .env.example
+├── package.json
+├── package-lock.json
+└── README.md
 ```
 
-## 1. Architecture
+*Note: The structure above describes the main backend components. Individual files may change as development progresses.*
 
-- Auth: JWT, bcrypt
-- Upload: multer, user-scoped files
-- Ingestion: PDF (pdfjs), TXT/MD, optional Gemini image OCR
-- Embeddings: Gemini `text-embedding-004` or OpenAI embeddings
-- Retrieval: cosine distance via pgvector, always filtered by `user_id` and optionally `material_id`
-- RAG: grounded answers with sources
-- Knowledge: LLM concept extraction into `concepts` / relationships / cards
-- Quiz: grounded generation + evaluation into performance tables
-- Progress: mastery only after at least 3 attempts
+---
 
-## 2. Requirements
+## 4. Prerequisites
 
-- Node.js 20+
-- Docker (recommended) or local PostgreSQL 16 with pgvector
-- Gemini or OpenAI API key for embeddings + LLM
+Before setting up the backend, install:
 
-## 3. PostgreSQL + pgvector
+- Node.js 20 or later.
+- npm.
+- PostgreSQL 17.
+- PostgreSQL pgvector extension.
+- Git.
 
-From `backend/`:
+An API key from the configured AI provider is required for AI-powered functionality.
+
+---
+
+## 5. Installation and Setup
+
+### Step 1: Clone the Repository
 
 ```bash
-docker compose up -d
+git clone https://github.com/gopika-it/RECALL.git
 ```
 
-This starts `pgvector/pgvector:pg16` as database `recall` on port `5432`.
+Navigate to the backend directory:
 
-Manual install:
+```bash
+cd RECALL/backend
+```
 
-1. Install PostgreSQL 16
-2. Install [pgvector](https://github.com/pgvector/pgvector)
-3. `CREATE DATABASE recall;`
-4. Backend startup runs `migrations/001_init.sql` (`CREATE EXTENSION vector`)
+### Step 2: Install Dependencies
 
-## 4. Environment
+```bash
+npm install
+```
 
-The backend loads `.env` from the repository root. Copy the root `.env.example` to `.env` and replace its database, JWT, and provider-key placeholders. Do not put credentials in the tracked example files.
+### Step 3: Configure Environment Variables
 
-`backend/.env.example` documents the backend settings, but `backend/src/config/env.ts` reads the repository-root `.env`.
+The project uses the root-level `.env` file for backend configuration.
 
-## 5. Install and run
+Navigate to the project root and copy the example file:
+
+```bash
+cd ..
+```
+
+On Windows:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS/Linux:
 
 ```bash
 cp .env.example .env
+```
+
+Open the root `.env` file and configure the required values.
+
+Example configuration:
+
+```env
+PORT=5000
+CLIENT_URL=http://localhost:3000
+
+DATABASE_URL=postgresql://postgres:YOUR_DATABASE_PASSWORD@localhost:5432/recall
+
+JWT_SECRET=YOUR_LONG_RANDOM_JWT_SECRET
+JWT_EXPIRES_IN=7d
+
+LLM_PROVIDER=groq
+LLM_API_KEY=YOUR_AI_PROVIDER_API_KEY
+LLM_MODEL=YOUR_SUPPORTED_MODEL_NAME
+
+EMBEDDING_MODEL=text-embedding-004
+EMBEDDING_DIMENSIONS=768
+
+ALLOW_GENERAL_FALLBACK=false
+
+UPLOAD_DIR=uploads
+MAX_UPLOAD_MB=50
+
+OCR_ENABLED=true
+```
+
+**Important:**
+- Replace all placeholder values with your actual configuration.
+- Use a strong, randomly generated JWT secret.
+- Never upload `.env` to GitHub.
+- Never expose API keys or database credentials in frontend code.
+- Configure the AI provider and model according to the backend's supported provider implementation.
+- Gemini can be configured using `GEMINI_API_KEY` when the implementation uses that fallback.
+
+---
+
+## 6. Database Configuration
+
+RECALL uses PostgreSQL with the pgvector extension.
+
+### Step 1: Create the Database
+
+Open PostgreSQL and execute:
+
+```sql
+CREATE DATABASE recall;
+```
+
+Connect to the database:
+
+```sql
+\c recall
+```
+
+### Step 2: Enable pgvector
+
+Execute:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+Verify the extension:
+
+```sql
+SELECT * FROM pg_extension WHERE extname = 'vector';
+```
+
+### Step 3: Configure Database Connection
+
+Update the `DATABASE_URL` value in the root `.env` file.
+
+Example:
+
+```env
+DATABASE_URL=postgresql://postgres:YOUR_DATABASE_PASSWORD@localhost:5432/recall
+```
+
+The backend uses this connection to access PostgreSQL and perform database operations.
+
+### Step 4: Run Database Migrations
+
+The backend includes a migration script that initializes the required database structure.
+
+From the backend directory:
+
+```bash
+npm run migrate
+```
+
+The backend startup process also runs the configured migration and checks the database and pgvector connection.
+
+---
+
+## 7. Running the Backend
+
+Navigate to the backend directory:
+
+```bash
 cd backend
-npm install
+```
+
+### Development Mode
+
+```bash
 npm run dev
 ```
 
-Health:
+### Start the Backend
 
 ```bash
-curl http://localhost:5000/api/health
+npm start
 ```
 
-Expected:
+### Run Database Migrations
+
+```bash
+npm run migrate
+```
+
+By default, the backend runs at:
+
+```text
+http://localhost:5000
+```
+
+The frontend communicates with the backend through its REST API.
+
+---
+
+## 8. API Overview
+
+The backend exposes REST API endpoints for the different modules of RECALL.
+
+| Module | Responsibility |
+|---|---|
+| Authentication | Registration, login, logout, and user details |
+| Dashboard | Learning statistics and recent activity |
+| Materials | Uploading, retrieving, processing, and deleting materials |
+| Learning | Knowledge cards, concepts, and knowledge graph |
+| AI Tutor | Material-grounded question answering and chat history |
+| Quiz | Quiz generation, submission, and performance tracking |
+| Focused Revision | Identifying weak topics and generating targeted revision questions |
+| Preferences | Managing user learning preferences |
+
+All user-specific operations use authenticated requests where required.
+
+For the exact endpoint paths and request formats, refer to the route definitions in:
+
+```text
+src/routes/index.ts
+```
+
+---
+
+## 9. Core Backend Workflows
+
+### 9.1 Authentication
+
+RECALL uses JWT-based authentication.
+
+- User passwords are hashed using bcrypt.
+- Successful authentication generates a JWT.
+- Protected endpoints validate the user's authentication token.
+- User-specific learning data is associated with the authenticated account.
+
+### 9.2 Learning Material Processing
+
+The material processing workflow follows these steps:
+
+1. The user uploads a learning material.
+2. The backend validates the uploaded file.
+3. The material is stored and registered.
+4. The extraction service extracts supported content.
+5. The processing service identifies important concepts.
+6. The embedding service generates vector representations where configured.
+7. Extracted concepts and relationships are saved.
+8. The frontend displays the processed material and generated knowledge information.
+
+### 9.3 Knowledge Cards and Knowledge Graph
+
+The knowledge service works with extracted concepts and their relationships.
+
+It supports:
+
+- Identifying concepts from learning materials.
+- Creating knowledge cards.
+- Storing concept relationships.
+- Retrieving knowledge information.
+- Supporting knowledge graph visualization.
+
+### 9.4 AI Tutor and RAG
+
+RECALL uses Retrieval-Augmented Generation (RAG) to provide answers grounded in the user's learning materials.
+
+The general workflow is:
+
+1. Receive the user's question.
+2. Generate or process the query representation.
+3. Retrieve relevant learning content.
+4. Pass relevant context to the configured AI model.
+5. Generate a context-aware response.
+6. Return the answer with relevant source information.
+7. Persist the conversation history.
+
+The system is designed to prioritize uploaded learning materials rather than relying only on general AI responses.
+
+### 9.5 Quiz Generation
+
+The quiz service supports:
+
+- Generating questions from learning materials.
+- Recording submitted answers.
+- Evaluating quiz performance.
+- Saving quiz results.
+- Tracking topic-level performance.
+
+### 9.6 Focused Revision
+
+Focused Revision uses saved quiz performance to identify topics that require additional attention.
+
+It supports:
+
+- Identifying incorrectly answered questions.
+- Finding weak learning topics.
+- Providing explanations for incorrect answers.
+- Generating targeted revision quizzes.
+- Tracking improvement through subsequent attempts.
+
+---
+
+## 10. Database and Vector Search
+
+PostgreSQL stores structured application data, including:
+
+- User information.
+- Learning materials.
+- Extracted concepts.
+- Knowledge relationships.
+- Quiz questions and attempts.
+- AI conversation history.
+- Learning progress and preferences.
+
+The pgvector extension supports vector storage and similarity-based retrieval for semantic search.
+
+---
+
+## 11. Error Handling and Security
+
+The backend includes:
+
+- JWT authentication middleware.
+- Password hashing.
+- Centralized error handling.
+- Environment-based configuration.
+- File upload validation.
+- User-specific data access.
+- Server-side AI API key management.
+
+Sensitive configuration values must remain in environment variables and must never be committed to the repository.
+
+---
+
+## 12. Health Check
+
+The backend provides a health endpoint:
+
+```http
+GET /api/health
+```
+
+Local URL:
+
+```text
+http://localhost:5000/api/health
+```
+
+A successful response confirms that the backend is running and reports database and pgvector connectivity.
+
+Example response:
 
 ```json
 {
   "success": true,
-  "data": { "status": "ok", "database": { "connected": true, "pgvector": true } },
+  "data": {
+    "status": "ok",
+    "database": {
+      "connected": true,
+      "pgvector": true
+    }
+  },
   "message": "RECALL backend is running"
 }
 ```
 
-## 6. Frontend
+---
 
-From the repo root:
+## 13. Current Limitations
 
-```bash
-npm install
-```
+Some functionality depends on external configuration and supported services.
 
-Create `.env.local`:
+- AI-powered features require valid provider credentials.
+- OCR functionality depends on the configured OCR provider.
+- Scanned PDFs may require OCR when selectable text is unavailable.
+- Password reset email functionality requires email service configuration.
+- Social login requires additional provider integration.
+- Offline functionality requires additional client-side implementation.
 
-```env
-VITE_API_URL=http://localhost:5000/api
-```
+---
 
-```bash
-npm run dev
-```
+## 14. Future Enhancements
 
-Vite runs on port 3000.
+Planned improvements include:
 
-## 7. API
+- Enhanced document and image understanding.
+- More advanced semantic retrieval.
+- Improved knowledge graph relationships.
+- Personalized learning recommendations.
+- Advanced learning analytics.
+- More adaptive spaced-repetition strategies.
+- Expanded AI-powered revision capabilities.
 
-All successful responses:
+---
 
-```json
-{ "success": true, "data": {}, "message": "..." }
-```
+## 15. Project Information
 
-Errors:
+**Project:** RECALL – Everything You Learn, Connected.
 
-```json
-{ "success": false, "error": { "code": "MATERIAL_NOT_FOUND", "message": "Material not found" } }
-```
+**Repository:** [gopika-it/RECALL](https://github.com/gopika-it/RECALL)
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/api/health` | no | Liveness + DB |
-| POST | `/api/auth/register` | no | Create user |
-| POST | `/api/auth/login` | no | JWT |
-| GET | `/api/auth/me` | yes | Profile stats |
-| POST | `/api/materials/upload` | yes | `multipart/form-data` field `file` |
-| POST | `/api/materials/notes` | yes | `{ title, content }` |
-| GET | `/api/materials` | yes | User materials |
-| GET | `/api/materials/:id` | yes | One material |
-| GET | `/api/materials/:id/status` | yes | Processing status |
-| DELETE | `/api/materials/:id` | yes | Delete |
-| POST | `/api/chat` | yes | RAG tutor |
-| GET | `/api/chat/:conversationId` | yes | History |
-| POST | `/api/search` | yes | Vector search |
-| POST | `/api/knowledge/generate` | yes | Re-run extraction |
-| GET | `/api/knowledge/:materialId` | yes | Cards + relationships |
-| GET | `/api/concepts` | yes | All concepts |
-| GET | `/api/concepts/:id` | yes | One concept |
-| GET | `/api/concepts/:id/related` | yes | Related |
-| POST | `/api/quiz/generate` | yes | Quiz |
-| POST | `/api/quiz/evaluate` | yes | Score + mastery |
-| GET | `/api/progress` | yes | Memory analysis |
-| GET | `/api/revision` | yes | Focused revision |
-| POST | `/api/revision/rate` | yes | Remembered / unsure |
+**Backend:** Node.js, Express.js, TypeScript
 
-### Upload
+**Database:** PostgreSQL with pgvector
 
-`POST /api/materials/upload` with `file`.
+**AI Integration:** Groq / Gemini
 
-Statuses: `uploaded`, `processing`, `extracting`, `chunking`, `embedding`, `generating_knowledge`, `completed`, `failed`.
-
-Poll `GET /api/materials/:id/status`.
-
-### Chat
-
-```json
-{
-  "materialId": "...",
-  "conversationId": "...",
-  "question": "Explain deadlock simply",
-  "action": "explain_simply"
-}
-```
-
-Actions: `explain_simply`, `give_example`, `compare`, `why`, `summarize`, `generate_quiz`.
-
-`generate_quiz` calls the quiz generator rather than faking a quiz in chat text.
-
-### Quiz
-
-```json
-{
-  "materialId": "...",
-  "concept": "Deadlock",
-  "numberOfQuestions": 5,
-  "difficulty": "medium",
-  "type": "concept"
-}
-```
-
-Evaluate:
-
-```json
-{
-  "quizId": "...",
-  "answers": [{ "questionId": "...", "selectedIndex": 1 }]
-}
-```
-
-## 8. Schema
-
-See `migrations/001_init.sql`.
-
-Core chain: `users → materials → chunks (embedding) → concepts → concept_relationships`.
-
-Learning: `conversations/messages`, `quizzes/questions`, `quiz_results/question_results`, `concept_performance`, `revision_items`.
-
-Every data query includes `user_id`. Material-specific RAG also filters `material_id`.
-
-## 9. Pipelines
-
-Upload: validate → store file → material row → extract → clean → chunk (page metadata) → embed → pgvector → extract concepts.
-
-RAG: question → embed → top-k chunks for that user/material → prompt → LLM → sources → persist messages.
-
-Mastery: `null` until 3 recorded attempts. No random percentages.
-
-## 10. Testing checklist
-
-1. `npm run dev` in `backend/`
-2. `GET /api/health`
-3. Docker Postgres + pgvector
-4. Register two users; confirm isolation
-5. Upload a PDF
-6. Poll status to `completed`
-7. Ask a question that is in the PDF; confirm page sources
-8. Ask something absent; confirm the model does not pretend it is in the file
-9. Upload a second PDF and chat with material A; B chunks must not appear
-10. Generate and evaluate a quiz
-11. New user sees empty Home / Knowledge / Quiz / Profile zeros
-12. Browser back through Capture → Processing → Knowledge
-
-## 11. Troubleshooting
-
-**Database connection failed**  
-Start `docker compose up -d` and check `DATABASE_URL`.
-
-**pgvector missing**  
-Use the `pgvector/pgvector:pg16` image, not vanilla Postgres.
-
-**LLM_NOT_CONFIGURED**  
-Set `LLM_API_KEY` or `GEMINI_API_KEY`.
-
-**Empty PDF**  
-Scanned PDFs need OCR. Upload a text PDF, or an image with OCR enabled and Gemini configured.
-
-**Embeddings dimension error**  
-`EMBEDDING_DIMENSIONS` must stay 768 unless you change the migration vector size.
+**Purpose:** To create a connected and personalized learning environment that helps students understand, organize, test, and retain knowledge.
