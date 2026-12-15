@@ -3,7 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(here, '../../../.env') });
+dotenv.config({ path: path.resolve(here, '../../.env') });
+
+function getEnv(name: string): string {
+  const value = process.env[name]?.trim() || '';
+  const duplicatePrefix = `${name}=`;
+  return value.startsWith(duplicatePrefix) ? value.slice(duplicatePrefix.length).trim() : value;
+}
 
 const llmProvider = (process.env.LLM_PROVIDER || 'groq').toLowerCase();
 const embeddingProvider = (process.env.EMBEDDING_PROVIDER || 'gemini').toLowerCase();
@@ -11,8 +17,8 @@ const embeddingProvider = (process.env.EMBEDDING_PROVIDER || 'gemini').toLowerCa
 export const env = {
   port: Number(process.env.PORT || 5000),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
-  databaseUrl: process.env.DATABASE_URL || '',
-  jwtSecret: process.env.JWT_SECRET || 'dev-only-change-me',
+  databaseUrl: getEnv('DATABASE_URL'),
+  jwtSecret: getEnv('JWT_SECRET') || 'dev-only-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   llmProvider,
   llmApiKey: process.env.LLM_API_KEY || process.env.GEMINI_API_KEY || '',
@@ -38,3 +44,14 @@ export const env = {
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 50),
   ocrEnabled: process.env.OCR_ENABLED !== 'false',
 };
+
+export function missingRequiredEnv(): string[] {
+  const missing: string[] = [];
+  if (!env.databaseUrl || /^postgresql:\/\/YOUR_/i.test(env.databaseUrl)) missing.push('DATABASE_URL');
+  if (!env.jwtSecret || env.jwtSecret === 'dev-only-change-me' || env.jwtSecret.startsWith('YOUR_')) {
+    missing.push('JWT_SECRET');
+  }
+  if (!env.llmApiKey || env.llmApiKey.startsWith('YOUR_')) missing.push('LLM_API_KEY');
+  if (!env.embeddingApiKey || env.embeddingApiKey.startsWith('YOUR_')) missing.push('EMBEDDING_API_KEY');
+  return missing;
+}

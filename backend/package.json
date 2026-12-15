@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "migrate": "tsx src/config/migrate.ts"
+    "migrate": "tsx src/config/migrate.ts",
+    "lint": "tsc --noEmit"
   },
   "engines": {
     "node": ">=20"

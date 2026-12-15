@@ -10,7 +10,6 @@ interface ExtractedConcept {
   quickRecallQuestion?: string;
   quickRecallAnswer?: string;
   category?: string;
-  relatedTitles?: string[];
 }
 
 export async function extractKnowledge(params: {
@@ -35,8 +34,7 @@ Return JSON only:
       "simpleExample": "",
       "quickRecallQuestion": "",
       "quickRecallAnswer": "",
-      "category": "",
-      "relatedTitles": [""]
+      "category": ""
     }
   ]
 }
@@ -44,7 +42,6 @@ Rules:
 - Only include concepts that appear in the material.
 - 4 to 12 concepts unless the material is very short.
 - Do not invent unrelated topics.
-- Use exact concept titles from this response in relatedTitles; include only direct relationships supported by the material.
 ${knownConcepts.rowCount ? `Already extracted concept titles:\n${knownConcepts.rows.map((concept) => `- ${concept.title}`).join('\n')}\nReuse these exact titles for the same concepts. Do not add a narrower or broader alias for an existing concept.` : ''}
 
 Material excerpt:
@@ -73,7 +70,7 @@ ${params.sampleText.slice(0, 14000)}`;
     const existingByTitle = new Map(
       existingConcepts.rows.map((concept) => [normalizeTitle(concept.title), concept.id])
     );
-    const inserted: Array<{ id: string; title: string; relatedTitles: string[] }> = [];
+    const inserted: Array<{ id: string; title: string }> = [];
     for (const concept of uniqueConcepts) {
       const existingId = existingByTitle.get(normalizeTitle(concept.title));
       const values = [
@@ -107,7 +104,7 @@ ${params.sampleText.slice(0, 14000)}`;
           );
       const id = result.rows[0].id;
       existingByTitle.set(normalizeTitle(concept.title), id);
-      inserted.push({ id, title: concept.title.trim(), relatedTitles: concept.relatedTitles || [] });
+      inserted.push({ id, title: concept.title.trim() });
       const cardBody = JSON.stringify({
         summary: concept.summary,
         keyPoints: concept.keyPoints || [],
@@ -134,37 +131,6 @@ ${params.sampleText.slice(0, 14000)}`;
           `INSERT INTO knowledge_cards (user_id, material_id, concept_id, title, body)
            VALUES ($1,$2,$3,$4,$5::jsonb)`,
           [params.userId, params.materialId, id, concept.title.trim(), cardBody]
-        );
-      }
-    }
-
-    await client.query(
-      'DELETE FROM concept_relationships WHERE material_id = $1 AND user_id = $2',
-      [params.materialId, params.userId]
-    );
-    const byTitle = new Map(inserted.map((concept) => [normalizeTitle(concept.title), concept]));
-    const resolveRelatedConcept = (title: string) => {
-      const normalized = normalizeTitle(title);
-      const exact = byTitle.get(normalized);
-      if (exact) return exact;
-      const phrase = ` ${normalized} `;
-      const matches = inserted.filter((concept) => ` ${normalizeTitle(concept.title)} `.includes(phrase));
-      return matches.length === 1 ? matches[0] : undefined;
-    };
-    const relationPairs = new Set<string>();
-    for (const concept of inserted) {
-      for (const relatedTitle of concept.relatedTitles) {
-        const related = resolveRelatedConcept(relatedTitle);
-        if (!related || related.id === concept.id) continue;
-        const pairKey = [concept.id, related.id].sort().join(':');
-        if (relationPairs.has(pairKey)) continue;
-        relationPairs.add(pairKey);
-        await client.query(
-          `INSERT INTO concept_relationships
-           (user_id, material_id, concept_id, related_concept_id, relationship_type)
-           VALUES ($1,$2,$3,$4,'related'),($1,$2,$4,$3,'related')
-           ON CONFLICT DO NOTHING`,
-          [params.userId, params.materialId, concept.id, related.id]
         );
       }
     }

@@ -6,6 +6,7 @@ import { extractFromFile } from './extractor.js';
 import { chunkText } from './chunker.js';
 import { embedTexts, toVectorLiteral } from '../embeddings/embeddingService.js';
 import { extractKnowledge } from '../knowledge/knowledgeService.js';
+import { applyClassification, classifyMaterial } from '../library/smartCollectionService.js';
 
 const jobs = new Set<string>();
 
@@ -132,6 +133,23 @@ async function processMaterial(materialId: string) {
 
   await setStatus(materialId, 'generating_knowledge');
   const sampleText = insertedTexts.slice(0, 12).join('\n\n');
+  const existingSubjects = await query<{ name: string }>(
+    'SELECT name FROM learning_subjects WHERE user_id=$1 ORDER BY updated_at DESC',
+    [material.user_id]
+  );
+  const classification = await classifyMaterial({
+    userId: material.user_id,
+    materialId,
+    title: material.title,
+    filename: material.original_filename,
+    sampleText,
+    existingSubjects: existingSubjects.rows.map((row) => row.name),
+  });
+  await applyClassification({
+    userId: material.user_id,
+    materialId,
+    classification,
+  });
   await extractKnowledge({
     userId: material.user_id,
     materialId,

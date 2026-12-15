@@ -22,9 +22,11 @@ export async function migrate(): Promise<void> {
     throw new Error('DATABASE_URL is not set');
   }
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const sqlPath = path.resolve(here, '../../migrations/001_init.sql');
-  const sql = await fs.readFile(sqlPath, 'utf8');
-  await pool.query(sql);
+  const migrationsDir = path.resolve(here, '../../../database/migrations');
+  for (const filename of ['001_init.sql', '002_learning_library.sql', '003_smart_collections.sql', '004_global_assistant.sql']) {
+    const sql = await fs.readFile(path.join(migrationsDir, filename), 'utf8');
+    await pool.query(sql);
+  }
 }
 
 export async function verifyDatabase(): Promise<{ connected: boolean; pgvector: boolean }> {

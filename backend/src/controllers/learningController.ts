@@ -9,10 +9,10 @@ import { ok } from '../utils/response.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const chat = asyncHandler(async (req: Request, res: Response) => {
-  const materialId = String(req.body.materialId || '');
+  const materialId = String(req.body.materialId || '') || undefined;
   const question = String(req.body.question || '').trim();
-  if (!materialId || !question) {
-    throw new AppError(400, 'INVALID_INPUT', 'materialId and question are required');
+  if (!question) {
+    throw new AppError(400, 'INVALID_INPUT', 'question is required');
   }
   const data = await sendChat({
     userId: req.user!.id,
@@ -21,6 +21,7 @@ export const chat = asyncHandler(async (req: Request, res: Response) => {
     question,
     action: req.body.action,
     conceptId: req.body.conceptId,
+    context: req.body.context,
   });
   return ok(res, data, 'Response generated successfully');
 });
@@ -31,9 +32,9 @@ export const conversation = asyncHandler(async (req: Request, res: Response) => 
 });
 
 export const conversations = asyncHandler(async (req: Request, res: Response) => {
-  const materialId = String(req.query.materialId || '');
-  if (!materialId) throw new AppError(400, 'INVALID_INPUT', 'materialId is required');
-  const data = await listConversations(req.user!.id, materialId);
+  const materialId = String(req.query.materialId || '') || undefined;
+  const context = String(req.query.context || '') || undefined;
+  const data = await listConversations(req.user!.id, materialId, context);
   return ok(res, data, 'Conversations loaded');
 });
 
@@ -87,28 +88,12 @@ export const knowledgeForMaterial = asyncHandler(async (req: Request, res: Respo
      ORDER BY c.created_at`,
     [req.user!.id, materialId]
   );
-  const rels = await query<{ concept_id: string; related_concept_id: string; relationship_type: string }>(
-    `SELECT concept_id, related_concept_id, relationship_type
-     FROM concept_relationships WHERE user_id = $1 AND material_id = $2`,
-    [req.user!.id, materialId]
-  );
   const mapped = concepts.rows.map((row) =>
-    mapConcept(
-      row,
-      rels.rows.filter((r) => r.concept_id === row.id).map((r) => r.related_concept_id)
-    )
+    mapConcept(row)
   );
   return ok(
     res,
-    {
-      concepts: mapped,
-      relationships: rels.rows.map((r) => ({
-        conceptId: r.concept_id,
-        relatedConceptId: r.related_concept_id,
-        relationshipType: r.relationship_type,
-        materialId,
-      })),
-    },
+    { concepts: mapped, relationships: [] },
     'Knowledge loaded'
   );
 });
@@ -124,15 +109,8 @@ export const listConcepts = asyncHandler(async (req: Request, res: Response) => 
      ORDER BY c.created_at DESC`,
     [req.user!.id]
   );
-  const rels = await query<{ concept_id: string; related_concept_id: string }>(
-    'SELECT concept_id, related_concept_id FROM concept_relationships WHERE user_id = $1',
-    [req.user!.id]
-  );
   const mapped = concepts.rows.map((row) =>
-    mapConcept(
-      row,
-      rels.rows.filter((r) => r.concept_id === row.id).map((r) => r.related_concept_id)
-    )
+    mapConcept(row)
   );
   return ok(res, mapped, 'Concepts loaded');
 });
@@ -148,28 +126,10 @@ export const getConcept = asyncHandler(async (req: Request, res: Response) => {
     [req.params.id, req.user!.id]
   );
   if (!result.rowCount) throw new AppError(404, 'CONCEPT_NOT_FOUND', 'Concept not found');
-  const rels = await query<{ related_concept_id: string }>(
-    'SELECT related_concept_id FROM concept_relationships WHERE concept_id = $1 AND user_id = $2',
-    [req.params.id, req.user!.id]
-  );
   return ok(
     res,
-    mapConcept(
-      result.rows[0],
-      rels.rows.map((r) => r.related_concept_id)
-    ),
+    mapConcept(result.rows[0]),
     'Concept loaded'
   );
 });
 
-export const relatedConcepts = asyncHandler(async (req: Request, res: Response) => {
-  const rels = await query(
-    `SELECT c.*, m.title AS resource_title
-     FROM concept_relationships r
-     JOIN concepts c ON c.id = r.related_concept_id
-     JOIN materials m ON m.id = c.material_id
-     WHERE r.concept_id = $1 AND r.user_id = $2`,
-    [req.params.id, req.user!.id]
-  );
-  return ok(res, rels.rows.map((row) => mapConcept(row)), 'Related concepts loaded');
-});

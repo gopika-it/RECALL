@@ -17,10 +17,22 @@ export function mapMaterial(row: Record<string, unknown>) {
     summary: row.summary || '',
     errorMessage: row.error_message || null,
     conceptIds: row.concept_ids || [],
+    subjectId: row.subject_id || null,
+    topicId: row.topic_id || null,
+    subjectName: row.subject_name || null,
+    topicName: row.topic_name || null,
+    lastAccessedAt: row.last_accessed_at || null,
+    isPinned: Boolean(row.is_pinned),
+    classificationStatus: row.classification_status || 'unclassified',
+    classificationConfidence: row.classification_confidence === null || row.classification_confidence === undefined
+      ? null
+      : Number(row.classification_confidence),
+    suggestedSubjectName: row.suggested_subject_name || null,
+    suggestedTopicName: row.suggested_topic_name || null,
   };
 }
 
-export function mapConcept(row: Record<string, unknown>, relatedIds: string[] = []) {
+export function mapConcept(row: Record<string, unknown>) {
   const attempts = Number(row.perf_attempts ?? row.attempts ?? 0);
   const correct = Number(row.perf_correct ?? row.correct_count ?? 0);
   const mastery = computeMastery(attempts, correct);
@@ -33,7 +45,6 @@ export function mapConcept(row: Record<string, unknown>, relatedIds: string[] = 
     summary: row.summary || '',
     keyPoints: row.key_points || [],
     simpleExample: row.simple_example || '',
-    relatedConceptIds: relatedIds,
     quickRecallQuestion: row.quick_recall_question || '',
     quickRecallAnswer: row.quick_recall_answer || '',
     mastery,
