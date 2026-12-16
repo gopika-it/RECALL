@@ -14,6 +14,7 @@ export const BottomNav: React.FC = () => {
     'forgot-password',
     'onboarding',
     'processing',
+    'ai-tutor',
     'knowledge-card-detail',
     'quiz-session',
     'revision-session',
@@ -34,9 +35,13 @@ export const BottomNav: React.FC = () => {
   return (
     <nav
       id="bottom-navigation-bar"
-      aria-label="Bottom Navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 mx-auto max-w-md bg-white border-t border-[#F0EDE6] px-5 pt-2 pb-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.03)]"
+      aria-label="Primary Navigation"
+      className="fixed bottom-0 left-0 right-0 z-40 mx-auto max-w-[1440px] bg-white border-t border-[#F0EDE6] px-3 sm:px-5 pt-2 pb-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.03)]"
     >
+      <div className="desktop-nav-brand hidden items-center gap-2 pb-8">
+        <span className="font-display font-black text-xl text-[#3730A3] tracking-tight">RECALL</span>
+        <span className="text-[#5342D6] text-sm">✦</span>
+      </div>
       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
         {items.map((item) => {
           const Icon = item.icon;
@@ -46,19 +51,19 @@ export const BottomNav: React.FC = () => {
               key={item.screen}
               id={`nav-btn-${item.screen}`}
               onClick={() => navigateTo(item.screen)}
-              className={`min-w-[58px] flex-1 flex flex-col items-center justify-center gap-1 py-1 transition-colors ${
+              className={`min-w-[58px] min-h-11 flex-1 flex flex-col items-center justify-center gap-1 py-1 transition-colors ${
                 active ? 'text-[#5342D6]' : 'text-[#8A8F9E] hover:text-[#1E1F24]'
               }`}
             >
               <Icon className={`w-4 h-4 ${active ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
-              <span className={`text-[8.5px] tracking-tight ${active ? 'font-bold' : 'font-medium'}`}>{item.label}</span>
+              <span className={`text-[10px] tracking-tight ${active ? 'font-bold' : 'font-medium'}`}>{item.label}</span>
             </button>
           );
         })}
       </div>
 
       {/* iOS Home Indicator Bar */}
-      <div className="w-32 h-1 bg-[#1E1F24] rounded-full mx-auto mt-2" />
+      <div className="w-32 h-1 bg-[#1E1F24] rounded-full mx-auto mt-2 md:hidden" />
     </nav>
   );
 };

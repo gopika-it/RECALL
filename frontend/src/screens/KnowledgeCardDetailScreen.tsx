@@ -42,12 +42,12 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
 
 
   if (isLoading) {
-    return <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto px-5 pt-12 text-center text-xs text-[#717582]">Loading concept...</div>;
+    return <div className="min-h-screen w-full bg-[#FAF8F5] px-5 pt-12 text-center text-xs text-[#717582]">Loading concept...</div>;
   }
 
   if (!concept || error) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto px-5 pt-12 text-center">
+      <div className="min-h-screen w-full bg-[#FAF8F5] px-5 pt-12 text-center">
         <p role="alert" className="text-xs text-red-700">{error || 'Concept not found.'}</p>
         <button
           onClick={() => setRetryKey((current) => current + 1)}
@@ -204,7 +204,7 @@ export const KnowledgeCardDetailScreen: React.FC = () => {
       </div>
 
       {/* STICKY BOTTOM ACTION BAR */}
-      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 p-4 bg-white/95 backdrop-blur-md border-t border-[#F0EDE6] flex items-center gap-3">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[1440px] mx-auto z-40 p-4 bg-white/95 backdrop-blur-md border-t border-[#F0EDE6] flex items-center gap-3">
         <button
           id="detail-ask-ai-btn"
           onClick={() => navigateTo('ai-tutor', { conceptId: concept.id })}

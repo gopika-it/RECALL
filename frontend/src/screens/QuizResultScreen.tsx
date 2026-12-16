@@ -14,7 +14,7 @@ export const QuizResultScreen: React.FC = () => {
 
   if (!lastQuizResult) {
     return (
-      <div className="min-h-screen pb-16 bg-[#FAF8F5] max-w-md mx-auto px-5 pt-8 flex flex-col items-center justify-center text-center">
+      <div className="min-h-screen w-full pb-16 bg-[#FAF8F5] px-5 pt-8 flex flex-col items-center justify-center text-center">
         <p className="text-sm font-semibold text-[#1E1F24]">No quiz result to display</p>
         <p className="text-xs text-[#717582] mt-2">Complete a quiz to see your results here.</p>
         <button

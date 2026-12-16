@@ -115,8 +115,7 @@ const ScreenRenderer: React.FC = () => {
 
   return (
     <div className="min-h-dvh w-full bg-[#F4F1EB] flex justify-center selection:bg-[#ECE7F9] selection:text-[#6C5CE7]">
-      {/* Mobile viewport container */}
-      <main className={`w-full ${currentScreen === 'ai-tutor' ? 'max-w-4xl' : 'max-w-[1280px]'} bg-[#FAF8F5] min-h-dvh relative shadow-2xl overflow-x-hidden overflow-y-auto flex flex-col font-sans`}>
+      <main id="app-main" className="w-full min-w-0 bg-[#FAF8F5] min-h-dvh relative overflow-y-auto flex flex-col font-sans">
         {renderCurrentScreen()}
         <BottomNav />
         <FloatingAiTutor />

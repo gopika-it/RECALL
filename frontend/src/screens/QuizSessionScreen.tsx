@@ -130,7 +130,7 @@ export const QuizSessionScreen: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto px-5 pt-12 text-center text-xs text-[#717582]">
+      <div className="min-h-screen w-full bg-[#FAF8F5] px-5 pt-12 text-center text-xs text-[#717582]">
         Generating questions from your learning material...
       </div>
     );
@@ -138,7 +138,7 @@ export const QuizSessionScreen: React.FC = () => {
 
   if (error && !currentQuestion) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto px-5 pt-12 text-center">
+      <div className="min-h-screen w-full bg-[#FAF8F5] px-5 pt-12 text-center">
         <p role="alert" className="text-sm text-red-700">{error}</p>
         <button onClick={goBack} className="mt-4 py-2 px-4 rounded-xl bg-[#ECE7F9] text-[#6C5CE7] text-xs font-semibold">
           Go Back

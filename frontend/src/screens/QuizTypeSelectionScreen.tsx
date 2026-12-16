@@ -76,7 +76,7 @@ export const QuizTypeSelectionScreen: React.FC = () => {
               <button
                 key={num}
                 onClick={() => setQuestionCount(num)}
-                className={`py-2 rounded-xl text-xs font-semibold transition-all ${
+                className={`min-h-11 py-2 rounded-xl text-xs font-semibold transition-all ${
                   questionCount === num
                     ? 'bg-[#7C6EE6] text-white'
                     : 'bg-[#FAF8F5] text-[#4A4E69] border border-[#EAE6DF]'
@@ -98,7 +98,7 @@ export const QuizTypeSelectionScreen: React.FC = () => {
               <button
                 key={diff}
                 onClick={() => setDifficulty(diff)}
-                className={`py-2 rounded-xl text-xs font-semibold transition-all ${
+                className={`min-h-11 py-2 rounded-xl text-xs font-semibold transition-all ${
                   difficulty === diff
                     ? 'bg-[#7C6EE6] text-white'
                     : 'bg-[#FAF8F5] text-[#4A4E69] border border-[#EAE6DF]'

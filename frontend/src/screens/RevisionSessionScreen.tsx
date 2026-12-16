@@ -71,7 +71,7 @@ export const RevisionSessionScreen: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto">
+      <div className="min-h-screen w-full bg-[#FAF8F5]">
         <TopBar title="Revision Session" subtitle="Preparing review items" showBack />
         <p className="px-5 pt-12 text-center text-xs text-[#717582]">Loading your revision session...</p>
       </div>
@@ -80,7 +80,7 @@ export const RevisionSessionScreen: React.FC = () => {
 
   if (error && !currentConcept && !sessionCompleted) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto">
+      <div className="min-h-screen w-full bg-[#FAF8F5]">
         <TopBar title="Revision Session" subtitle="Review progress" showBack />
         <div className="px-5 pt-12 text-center">
           <p role="alert" className="text-xs text-red-700">{error}</p>
@@ -134,7 +134,7 @@ export const RevisionSessionScreen: React.FC = () => {
 
   if (!currentConcept) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] max-w-md mx-auto">
+      <div className="min-h-screen w-full bg-[#FAF8F5]">
         <TopBar title="Revision Session" subtitle="No items due" showBack />
         <div className="px-5 pt-12 text-center">
           <h2 className="text-lg font-bold text-[#1E1F24]">Nothing to revise</h2>

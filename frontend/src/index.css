@@ -13,8 +13,12 @@
     margin: 0;
     min-width: 320px;
     min-height: 100dvh;
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  #root {
+    min-height: 100dvh;
+    width: 100%;
   }
 
   * {
@@ -56,7 +60,7 @@
   left: 50%;
   right: auto;
   transform: translateX(-50%);
-  width: min(1280px, 100%);
+  width: min(1440px, 100%);
   padding-left: max(12px, env(safe-area-inset-left));
   padding-right: max(12px, env(safe-area-inset-right));
   padding-bottom: max(6px, env(safe-area-inset-bottom));
@@ -68,16 +72,24 @@
   padding-top: max(12px, env(safe-area-inset-top));
 }
 
-@media (min-width: 768px) {
-  .max-w-md {
-    max-width: 1280px;
-  }
+[id^="screen-"] {
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+  min-height: 100dvh;
+  margin-inline: auto;
+}
 
-  .max-w-md > .px-5,
-  .max-w-md > div > .px-5 {
-    padding-left: clamp(24px, 4vw, 48px);
-    padding-right: clamp(24px, 4vw, 48px);
-  }
+#screen-login,
+#screen-signup,
+#screen-forgot-password,
+#screen-onboarding {
+  max-width: 28rem;
+}
+
+#screen-ai-tutor {
+  max-width: none;
+  min-height: 0;
 }
 
 @media (max-width: 767px) {
@@ -89,14 +101,76 @@
     padding-left: 12px;
     padding-right: 12px;
   }
+}
 
-  #screen-quiz-session,
-  #screen-knowledge-cards,
-  #screen-smart-quiz,
-  #screen-resource-detail,
-  #screen-learning-library,
-  #screen-practice,
-  #screen-revision {
+@media (min-width: 1280px) {
+  #screen-home-dashboard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 8px;
+  }
+
+  #screen-home-dashboard > .dashboard-header {
+    grid-column: 1 / -1;
+  }
+
+  #home-recent-learning {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1200px) {
+  #app-main {
+    padding-left: 16rem;
+  }
+
+  #bottom-navigation-bar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    transform: none;
+    width: 16rem;
+    max-width: 16rem;
+    height: 100dvh;
+    padding: 28px 16px;
+    border-top: 0;
+    border-right: 1px solid #F0EDE6;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #bottom-navigation-bar .desktop-nav-brand {
+    display: flex;
+  }
+
+  #bottom-navigation-bar > div:not(.desktop-nav-brand) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    overflow: visible;
+  }
+
+  #bottom-navigation-bar button {
     width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  #bottom-navigation-bar button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #bottom-navigation-bar button span {
+    font-size: 14px;
   }
 }

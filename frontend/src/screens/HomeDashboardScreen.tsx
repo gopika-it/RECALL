@@ -125,7 +125,7 @@ export const HomeDashboardScreen: React.FC = () => {
     >
       <div className="w-56 h-56 rounded-full bg-[#ECE7F9]/70 blur-3xl absolute -top-12 -right-12 pointer-events-none" />
 
-      <div className="flex items-center justify-between text-[11px] font-semibold text-[#1E1F24] pt-1 pb-3 px-1">
+      <div className="dashboard-header flex items-center justify-between text-[11px] font-semibold text-[#1E1F24] pt-1 pb-3 px-1 md:hidden">
         <span>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
         <div className="flex items-center gap-1.5">
           <div className="flex items-end gap-[1.5px] h-2.5">
@@ -143,7 +143,7 @@ export const HomeDashboardScreen: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-1 mb-4 relative z-10">
+      <div className="dashboard-header flex items-center justify-between pt-1 mb-4 relative z-10">
         <div>
           <div className="flex items-center gap-1">
             <span className="font-display font-black text-xl text-[#3730A3] tracking-tight">RECALL</span>
@@ -174,7 +174,7 @@ export const HomeDashboardScreen: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex items-start justify-between mb-5 relative z-10">
+      <div className="dashboard-header flex items-start justify-between mb-5 relative z-10">
         <div>
           <h1 className="text-[22px] font-bold font-display text-[#1E1F24] tracking-tight flex items-center gap-1.5">
             <span>{greeting}, {profile?.name || 'there'}</span>
@@ -201,7 +201,7 @@ export const HomeDashboardScreen: React.FC = () => {
       ) : error ? (
         <div
           role="alert"
-          className="rounded-3xl border border-[#F2D6D3] bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+          className="lg:col-span-2 rounded-3xl border border-[#F2D6D3] bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
         >
           <AlertTriangle className="mx-auto mb-2 h-5 w-5 text-[#EF4444]" />
           <p className="text-sm font-semibold text-[#1E1F24]">Dashboard unavailable</p>
@@ -389,7 +389,7 @@ export const HomeDashboardScreen: React.FC = () => {
             )}
           </div>
 
-          <div className="mb-5">
+          <div id="home-quick-actions" className="mb-5">
             <div className="flex items-center gap-1.5 mb-3 px-1">
               <Zap className="w-4 h-4 text-[#5342D6] fill-[#5342D6]" />
               <h3 className="text-sm font-bold font-display text-[#1E1F24]">Quick Actions</h3>
@@ -431,7 +431,7 @@ export const HomeDashboardScreen: React.FC = () => {
             </div>
           </div>
 
-          <div className="mb-4">
+          <div id="home-recent-learning" className="mb-4">
             <div className="flex items-center justify-between mb-3 px-1">
               <div className="flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-[#1E1F24]" />
